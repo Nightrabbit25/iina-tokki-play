@@ -444,8 +444,8 @@ function rebuildMenu(live) {
   }
   menu.addItem(streams);
   menu.addItem(menu.item("Download this", () => downloadCurrent()));
-  menu.addItem(menu.item("★ Toggle Favorite", () => toggleCurrentList("cp-toggleFavorite", "Избранное")));
-  menu.addItem(menu.item("🕒 Toggle Watch Later", () => toggleCurrentList("cp-toggleWatchLater", "Смотреть позже")));
+  menu.addItem(menu.item("Toggle Favorite", () => toggleCurrentList("cp-toggleFavorite", "Избранное")));
+  menu.addItem(menu.item("Toggle Watch Later", () => toggleCurrentList("cp-toggleWatchLater", "Смотреть позже")));
   if (live) { try { menu.forceUpdate(); } catch (e) {} }
 }
 
