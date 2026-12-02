@@ -571,12 +571,21 @@ async function resolveEntryThroughTorBox(entry, preferredCandidate, apiKey, pack
       if (res.ok) {
         const label = formatStreamLabel(cand);
         const maxAlts = parseInt(pref("maxAlternates", "6"), 10) || 6;
-        const alts = [{ u: res.url, l: label, source: res.source }].concat(
-          candidates
-            .filter((x) => x.infoHash !== cand.infoHash)
-            .slice(0, Math.max(0, maxAlts - 1))
-            .map((x) => ({ u: null, l: formatStreamLabel(x), candidate: x }))
-        );
+        const others = candidates.filter((x) => x.infoHash !== cand.infoHash);
+        const altPick = [];
+        const altSeen = {};
+        const addAlt = (x) => {
+          const k = (x.infoHash || x.title || "") + ":" + (x.fileIdx != null ? x.fileIdx : "");
+          if (!altSeen[k] && altPick.length < Math.max(0, maxAlts - 1)) {
+            altSeen[k] = true;
+            altPick.push({ u: null, l: formatStreamLabel(x), candidate: x });
+          }
+        };
+        // Keep top ranked alternates, ensuring at least 1-2 cached EN/Orig options are included when available
+        others.slice(0, Math.max(1, maxAlts - 3)).forEach(addAlt);
+        others.filter((x) => x.cachedOnTorBox && x.isEnglishOrOriginal).slice(0, 2).forEach(addAlt);
+        others.forEach(addAlt);
+        const alts = [{ u: res.url, l: label, source: res.source }].concat(altPick);
         // Fetch full torrent info once so multi-episode season packs can share it
         let nextPack = null;
         if (entry.type !== "movie" && res.source.torrentId != null) {

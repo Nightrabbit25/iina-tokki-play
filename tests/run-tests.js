@@ -400,6 +400,123 @@ async function run() {
     assert.strictEqual(d2.trackerClean, "rutor");
   });
 
+  // 9. English/Original classification & scoring vs foreign multi / subs
+  await test("russian-scorer: unmarked English releases outrank non-EN foreign dubs and respect preferredLang", () => {
+    const enCandidate = {
+      title: "Inception.2010.1080p.BluRay.x264-YIFY",
+      quality: "1080p",
+      seeders: 120,
+      cachedOnTorBox: true,
+    };
+    const frCandidate = {
+      title: "Inception.2010.1080p.BluRay.MULTi.VF2.x264-FR",
+      quality: "1080p",
+      seeders: 120,
+      cachedOnTorBox: true,
+    };
+    const ptCandidate = {
+      title: "Inception.2010.1080p.Dublado.Dual.Audio.PT-BR",
+      quality: "1080p",
+      seeders: 120,
+      cachedOnTorBox: true,
+    };
+    const subCandidate = {
+      title: "Inception.2010.1080p.BluRay.Rus.Sub",
+      quality: "1080p",
+      seeders: 120,
+      cachedOnTorBox: true,
+    };
+    const ruCandidate = {
+      title: "Inception.2010.1080p.BluRay.MVO.LostFilm.Rus",
+      quality: "1080p",
+      seeders: 120,
+      cachedOnTorBox: true,
+    };
+
+    const enScoreRuPref = scorer.scoreCandidate(enCandidate, { preferredLang: "ru" });
+    const frScoreRuPref = scorer.scoreCandidate(frCandidate, { preferredLang: "ru" });
+    const ptScoreRuPref = scorer.scoreCandidate(ptCandidate, { preferredLang: "ru" });
+    const subScoreRuPref = scorer.scoreCandidate(subCandidate, { preferredLang: "ru" });
+    const ruScoreRuPref = scorer.scoreCandidate(ruCandidate, { preferredLang: "ru" });
+
+    assert.strictEqual(enScoreRuPref.analysis.category, "en_audio");
+    assert.strictEqual(enScoreRuPref.isEnglishOrOriginal, true);
+    assert.ok(enScoreRuPref.score > frScoreRuPref.score, "EN should beat French MULTi VF2");
+    assert.ok(enScoreRuPref.score > ptScoreRuPref.score, "EN should beat Portuguese Dublado");
+    assert.ok(enScoreRuPref.score > subScoreRuPref.score, "EN should beat Rus Sub only");
+    assert.ok(ruScoreRuPref.score > enScoreRuPref.score, "RU dub should beat EN when preferredLang=ru");
+
+    const enScoreEnPref = scorer.scoreCandidate(enCandidate, { preferredLang: "en" });
+    const ruScoreEnPref = scorer.scoreCandidate(ruCandidate, { preferredLang: "en" });
+    assert.ok(enScoreEnPref.score > ruScoreEnPref.score, "EN should beat RU dub when preferredLang=en");
+  });
+
+  // 10. Uncached RU must not block cached EN fallback in ru_only_fallback
+  await test("russian-scorer: ru_only_fallback exposes cached English when Russian streams are uncached", () => {
+    const candidates = [
+      { title: "Movie.2024.1080p.WEB-DL.LostFilm.Rus", quality: "1080p", seeders: 40, cachedOnTorBox: false },
+      { title: "Movie.2024.1080p.WEB-DL.x264-GROUP", quality: "1080p", seeders: 80, cachedOnTorBox: true },
+    ];
+
+    const fallbackRes = scorer.filterAndRankStreams(candidates, { streamFilterMode: "ru_only_fallback" });
+    assert.strictEqual(fallbackRes.fallbackUsed, true);
+    assert.strictEqual(fallbackRes.ruCachedCount, 0);
+    assert.strictEqual(fallbackRes.enCount, 1);
+    assert.strictEqual(fallbackRes.cachedCount, 1);
+    assert.ok(fallbackRes.streams.some((s) => s.isEnglishOrOriginal && s.cachedOnTorBox));
+
+    const strictRes = scorer.filterAndRankStreams(candidates, { streamFilterMode: "ru_only_strict" });
+    assert.strictEqual(strictRes.streams.length, 1);
+    assert.strictEqual(strictRes.streams[0].isRussianAudio, true);
+  });
+
+  // 11. Balanced TorBox cache check across >200 RU and EN candidates
+  await test("indexers: searchAllIndexers balances TorBox checkCached hashes across RU and EN streams", async () => {
+    const torrentioStreams = [];
+    for (let i = 0; i < 150; i++) {
+      torrentioStreams.push({
+        name: "Torrentio\n1080p",
+        title: "Show.S01E01.1080p.Rus.Dub." + i + " 👤 50 💾 2.0 GB ⚙️ RuTracker",
+        infoHash: ("a" + i.toString(16).padStart(39, "0")).slice(0, 40),
+      });
+    }
+    for (let j = 0; j < 100; j++) {
+      torrentioStreams.push({
+        name: "Torrentio\n1080p",
+        title: "Show.S01E01.1080p.WEB-DL.x264-BTN." + j + " 👤 80 💾 1.8 GB ⚙️ TorrentGalaxy",
+        infoHash: ("b" + j.toString(16).padStart(39, "0")).slice(0, 40),
+      });
+    }
+
+    const checkedHashes = [];
+    const mockHttpGet = async () => ({ statusCode: 200, data: { streams: torrentioStreams } });
+    const mockTorbox = {
+      checkCached: async (apiKey, hashes) => {
+        hashes.forEach((h) => checkedHashes.push(h));
+        const map = {};
+        hashes.forEach((h) => {
+          if (h.startsWith("b")) map[h] = { name: "cached" };
+        });
+        return map;
+      },
+    };
+
+    const res = await indexers.searchAllIndexers(
+      { httpGet: mockHttpGet, torboxClient: mockTorbox },
+      { torboxApiKey: "tb-key", indexerMode: "torrentio", torrentioUrl: "https://torrentio.strem.fun", streamFilterMode: "ru_only_fallback" },
+      { mediaId: "tt0944947", type: "series", season: 1, episode: 1 }
+    );
+
+    const checkedRu = checkedHashes.filter((h) => h.startsWith("a"));
+    const checkedEn = checkedHashes.filter((h) => h.startsWith("b"));
+    assert.strictEqual(res.errors.length, 0);
+    assert.ok(checkedHashes.length <= 160, "checkCached batch capped at 160 hashes");
+    assert.ok(checkedRu.length >= 60, "RU hashes included in TorBox checkCached");
+    assert.ok(checkedEn.length >= 60, "EN hashes included in TorBox checkCached");
+    assert.ok(res.enCount >= 100, "enCount reported");
+    assert.ok(res.cachedCount >= 60, "cached EN streams discovered");
+  });
+
   if (!process.exitCode) {
     console.log("\nAll " + passed + " test suites passed!");
   }
