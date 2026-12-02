@@ -27,7 +27,7 @@ Open `TokkiPlay.iinaplgz` with IINA (or **Settings ▸ Plugins ▸ Install Local
 
 ### Dev Link
 ```sh
-"/Applications/IINA.app/Contents/MacOS/iina-plugin" link "/Users/zhora/.gemini/antigravity/scratch/iina-tokki-play"
+"/Applications/IINA.app/Contents/MacOS/iina-plugin" link "/path/to/iina-tokki-play"
 ```
 
 ### Building `.iinaplgz`
