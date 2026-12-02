@@ -32,7 +32,81 @@
         margin: 0; padding: 0; background: var(--bg); color: var(--text);
         font: 13px/1.4 -apple-system, "SF Pro Text", system-ui, sans-serif;
       }
-      body { padding: 12px 12px 48px; }
+      body { padding: 0; }
+      .app-shell { display: flex; min-height: 100vh; align-items: stretch; }
+      .sidebar {
+        width: 196px; flex: none; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+        padding: 12px 8px 54px; background: var(--footer); border-right: 1px solid var(--border);
+        display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin;
+      }
+      .sb-brand { padding: 4px 8px 8px; border-bottom: 1px solid var(--border); }
+      .sb-brand-name { font-size: 14px; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: 6px; }
+      .sb-brand-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+      .sb-group { display: flex; flex-direction: column; gap: 2px; }
+      .sb-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 2px 9px 4px; }
+      .sb-item {
+        display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+        background: transparent; border: none; border-radius: 8px; padding: 6px 9px;
+        color: var(--muted); font-size: 12.5px; font-weight: 500; cursor: pointer;
+        transition: background .1s, color .1s;
+      }
+      .sb-item:hover { background: var(--panel-hi); color: var(--text); }
+      .sb-item.active { background: var(--accent); color: #fff; font-weight: 600; }
+      .sb-item .sb-ico { width: 16px; text-align: center; flex: none; font-size: 13px; }
+      .sb-item .sb-txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .sb-item .sb-cnt { font-size: 10.5px; opacity: .85; padding: 0 5px; border-radius: 999px; background: rgba(128,128,140,.2); }
+      .sb-item.active .sb-cnt { background: rgba(255,255,255,.22); }
+      .sb-item .sb-cnt:empty { display: none; }
+      .main-pane { flex: 1; min-width: 0; padding: 12px 16px 56px; }
+      .sb-backdrop { display: none; position: fixed; inset: 0; z-index: 175; background: rgba(0,0,0,.45); }
+      .sb-backdrop.open { display: block; }
+      #menuToggle { display: none; flex: none; padding: 6px 10px; font-size: 14px; line-height: 1; }
+      .quick-cats { display: none; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
+      .quick-cats::-webkit-scrollbar { display: none; }
+      @media (max-width: 640px) {
+        .main-pane { padding: 10px 12px 54px; }
+        .sidebar {
+          position: fixed; left: 0; top: 0; bottom: 0; z-index: 180;
+          transform: translateX(-105%); transition: transform .18s ease-out;
+          box-shadow: 6px 0 28px rgba(0,0,0,.45);
+        }
+        .sidebar.open { transform: translateX(0); }
+        #menuToggle { display: inline-flex; align-items: center; justify-content: center; }
+        .quick-cats { display: flex; }
+      }
+      .cat-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+      .cat-head h1 { margin: 0; font-size: 17px; }
+      .cat-src { font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--badge); color: var(--badge-text); }
+      .cat-meta { font-size: 11.5px; color: var(--muted); }
+      .cat-head .cat-reset { margin-left: auto; }
+      .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--border); border-radius: 7px; padding: 2px; gap: 2px; }
+      .seg-btn {
+        background: transparent; border: none; color: var(--muted); border-radius: 5px;
+        padding: 4px 8px; font-size: 11.5px; font-weight: 500; cursor: pointer;
+      }
+      .seg-btn:hover { background: var(--panel-hi); color: var(--text); }
+      .seg-btn.active { background: var(--accent); color: #fff; font-weight: 600; }
+      .fsel {
+        background: var(--panel); border: 1px solid var(--border); color: var(--text);
+        border-radius: 7px; padding: 5px 8px; font-size: 12px; font-weight: 500; outline: none; cursor: pointer;
+      }
+      .fsel:hover { background: var(--panel-hi); }
+      .fsel:focus { border-color: var(--accent); }
+      .board-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
+      .board-head h2 { margin: 0; }
+      .board-more { font-size: 11.5px; font-weight: 600; color: var(--accent-hi); background: transparent; border: none; padding: 2px 6px; border-radius: 5px; cursor: pointer; }
+      .board-more:hover { background: var(--panel-hi); }
+      .load-more { display: flex; justify-content: center; margin: 16px 0 4px; }
+      .tile .poster .upbadge {
+        position: absolute; z-index: 3; left: 6px; bottom: 6px; max-width: calc(100% - 12px);
+        font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 5px;
+        background: rgba(98, 52, 168, .9); color: #f6ecff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .tile .poster .rbadge {
+        position: absolute; z-index: 3; right: 6px; bottom: 6px;
+        font-size: 9.5px; font-weight: 700; padding: 2px 5px; border-radius: 5px;
+        background: rgba(0, 0, 0, .74); color: #ffd966;
+      }
       h1 { font-size: 15px; margin: 0 0 10px; }
       h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 4px 0 8px; }
       .warn {
@@ -264,41 +338,119 @@
     </style>
   </head>
   <body>
-    <div id="debridwarn" class="warn hidden">
-      Не задан <b>TorBox API Token</b>. Вставьте его в <b>Settings ▸ Plugins ▸ Tokki Play</b>,
-      затем переоткройте окно. Все потоки и загрузки идут строго через TorBox (Zero Direct P2P).
-    </div>
-
-    <div id="searchView">
-      <div class="searchbar">
-        <input id="q" type="text" placeholder="Search movies &amp; shows, or paste an IMDb ID" autofocus />
-        <button id="go">Search</button>
-        <button id="dlOpen" class="ghost" title="Downloads">⬇<span class="n" id="dlCount"></span></button>
-      </div>
-      <div id="navTabs" class="tabs">
-        <button class="tab active" data-tab="discover">Обзор</button>
-        <button class="tab" data-tab="continue">Продолжить <span class="cnt" id="cntContinue"></span></button>
-        <button class="tab" data-tab="favorites">Избранное <span class="cnt" id="cntFav"></span></button>
-        <button class="tab" data-tab="watchLater">Смотреть позже <span class="cnt" id="cntWl"></span></button>
-      </div>
-      <div id="filters" class="filters">
-        <div class="fgroup"><span class="fl">Language</span><div class="ms" id="fLang"></div></div>
-        <div class="fgroup"><span class="fl">Genre</span><div class="ms" id="fGenre"></div></div>
-        <span id="langHint" class="hint hidden"></span>
-        <div id="tmdbBox" class="tmdbbox hidden">
-          <span class="fl">TMDB key</span>
-          <input id="tmdbKey" type="text" placeholder="paste to turn on language filtering (optional) — get a free one at themoviedb.org ▸ Settings ▸ API" />
-          <button id="tmdbSave" class="ghost">Save</button>
-          <span id="tmdbMsg" class="hint"></span>
+    <div id="sbBackdrop" class="sb-backdrop"></div>
+    <div class="app-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Навигация">
+        <div class="sb-brand">
+          <div class="sb-brand-name">🐰 Tokki Play</div>
+          <div class="sb-brand-sub">TorBox · Zero P2P</div>
         </div>
-      </div>
-      <div id="results" class="grid hidden"></div>
-      <div id="nowPlaying" class="board hidden"></div>
-      <div id="discover"></div>
-      <div id="continueView" class="list hidden"></div>
-      <div id="favoritesView" class="grid hidden"></div>
-      <div id="watchLaterView" class="grid hidden"></div>
-    </div>
+        <div class="sb-group">
+          <div class="sb-label">Каталог</div>
+          <button class="sb-item active" type="button" data-cat="home"><span class="sb-ico">🏠</span><span class="sb-txt">Обзор</span></button>
+          <button class="sb-item" type="button" data-cat="movies"><span class="sb-ico">🎬</span><span class="sb-txt">Фильмы</span></button>
+          <button class="sb-item" type="button" data-cat="series"><span class="sb-ico">📺</span><span class="sb-txt">Сериалы</span></button>
+          <button class="sb-item" type="button" data-cat="anime"><span class="sb-ico">⛩️</span><span class="sb-txt">Аниме</span></button>
+          <button class="sb-item" type="button" data-cat="animation"><span class="sb-ico">🎨</span><span class="sb-txt">Мультфильмы</span></button>
+          <button class="sb-item" type="button" data-cat="kdrama"><span class="sb-ico">🇰🇷</span><span class="sb-txt">Дорамы</span></button>
+          <button class="sb-item" type="button" data-cat="documentary"><span class="sb-ico">🌍</span><span class="sb-txt">Документальные</span></button>
+          <button class="sb-item" type="button" data-cat="released"><span class="sb-ico">🔥</span><span class="sb-txt">Новинки</span></button>
+          <button class="sb-item" type="button" data-cat="upcoming"><span class="sb-ico">📅</span><span class="sb-txt">Скоро выйдут</span></button>
+          <button class="sb-item" type="button" data-cat="top"><span class="sb-ico">🏆</span><span class="sb-txt">Топ рейтинга</span></button>
+        </div>
+        <div class="sb-group">
+          <div class="sb-label">Библиотека</div>
+          <button class="sb-item" type="button" data-cat="continue"><span class="sb-ico">▶</span><span class="sb-txt">Продолжить</span><span class="sb-cnt" id="cntContinue"></span></button>
+          <button class="sb-item" type="button" data-cat="favorites"><span class="sb-ico">★</span><span class="sb-txt">Избранное</span><span class="sb-cnt" id="cntFav"></span></button>
+          <button class="sb-item" type="button" data-cat="watchLater"><span class="sb-ico">🕒</span><span class="sb-txt">Смотреть позже</span><span class="sb-cnt" id="cntWl"></span></button>
+          <button class="sb-item" type="button" data-action="downloads"><span class="sb-ico">⬇</span><span class="sb-txt">Загрузки</span><span class="sb-cnt" id="cntDlSide"></span></button>
+        </div>
+      </aside>
+
+      <main class="main-pane">
+        <div id="debridwarn" class="warn hidden">
+          Не задан <b>TorBox API Token</b>. Вставьте его в <b>Settings ▸ Plugins ▸ Tokki Play</b>,
+          затем переоткройте окно. Все потоки и загрузки идут строго через TorBox (Zero Direct P2P).
+        </div>
+
+        <div id="searchView">
+          <div class="searchbar">
+            <button id="menuToggle" class="ghost" type="button" title="Меню категорий">☰</button>
+            <input id="q" type="text" placeholder="Поиск фильмов, сериалов, аниме или IMDb ID (tt…)" autofocus />
+            <button id="go">Найти</button>
+            <button id="dlOpen" class="ghost" title="Загрузки">⬇<span class="n" id="dlCount"></span></button>
+          </div>
+          <div id="quickCats" class="quick-cats">
+            <button class="chip active" type="button" data-cat="home">Обзор</button>
+            <button class="chip" type="button" data-cat="movies">Фильмы</button>
+            <button class="chip" type="button" data-cat="series">Сериалы</button>
+            <button class="chip" type="button" data-cat="anime">Аниме</button>
+            <button class="chip" type="button" data-cat="released">Новинки</button>
+            <button class="chip" type="button" data-cat="upcoming">Скоро</button>
+            <button class="chip" type="button" data-cat="continue">Продолжить</button>
+            <button class="chip" type="button" data-cat="favorites">Избранное</button>
+          </div>
+          <div id="catHeader" class="cat-head hidden">
+            <h1 id="catTitle"></h1>
+            <span id="catSourceBadge" class="cat-src hidden"></span>
+            <span id="catMetaInfo" class="cat-meta"></span>
+            <button id="resetFilters" class="ghost mini cat-reset hidden" type="button">Сбросить фильтры</button>
+          </div>
+          <div id="filters" class="filters">
+            <div class="fgroup" id="fTypeGroup">
+              <span class="fl">Тип</span>
+              <div class="seg">
+                <button class="seg-btn active" type="button" data-mtype="all">Все</button>
+                <button class="seg-btn" type="button" data-mtype="movie">Фильмы</button>
+                <button class="seg-btn" type="button" data-mtype="series">Сериалы</button>
+                <button class="seg-btn" type="button" data-mtype="anime">Аниме</button>
+              </div>
+            </div>
+            <div class="fgroup" id="fStatusGroup">
+              <span class="fl">Выход</span>
+              <div class="seg">
+                <button class="seg-btn active" type="button" data-rstatus="all">Все</button>
+                <button class="seg-btn" type="button" data-rstatus="released">Уже вышло</button>
+                <button class="seg-btn" type="button" data-rstatus="upcoming">Ожидается</button>
+              </div>
+            </div>
+            <div class="fgroup" id="fYearGroup">
+              <span class="fl">Год</span>
+              <select id="fYear" class="fsel" aria-label="Год выхода"></select>
+            </div>
+            <div class="fgroup" id="fSortGroup">
+              <span class="fl">Сортировка</span>
+              <select id="fSort" class="fsel" aria-label="Сортировка">
+                <option value="popular">Популярные</option>
+                <option value="newest">Сначала новые</option>
+                <option value="rating">По рейтингу</option>
+                <option value="soonest">Ближайшие премьеры</option>
+              </select>
+            </div>
+            <div class="fgroup" id="fGenreGroup"><span class="fl">Жанр</span><div class="ms" id="fGenre"></div></div>
+            <div class="fgroup" id="fLangGroup"><span class="fl">Язык</span><div class="ms" id="fLang"></div></div>
+            <span id="langHint" class="hint hidden"></span>
+            <span id="catHint" class="hint hidden"></span>
+            <div id="tmdbBox" class="tmdbbox hidden">
+              <span class="fl">TMDB key</span>
+              <input id="tmdbKey" type="text" placeholder="вставьте TMDB ключ для точных фильтров по датам, языкам и аниме (themoviedb.org ▸ API)" />
+              <button id="tmdbSave" class="ghost">Save</button>
+              <span id="tmdbMsg" class="hint"></span>
+            </div>
+          </div>
+          <div id="results" class="grid hidden"></div>
+          <div id="nowPlaying" class="board hidden"></div>
+          <div id="discover"></div>
+          <div id="categoryView" class="hidden">
+            <div id="catGrid" class="grid"></div>
+            <div class="load-more hidden" id="catLoadMoreWrap">
+              <button id="catLoadMore" class="ghost" type="button">Загрузить ещё</button>
+            </div>
+          </div>
+          <div id="continueView" class="list hidden"></div>
+          <div id="favoritesView" class="grid hidden"></div>
+          <div id="watchLaterView" class="grid hidden"></div>
+        </div>
 
     <div id="movieView" class="hidden">
       <div class="back"><button class="ghost" id="movieBack">‹ Назад</button></div>
@@ -411,9 +563,11 @@
       <div id="dlList" class="list"></div>
     </div>
 
-    <div class="dedication">
-      <b>Tokki Play</b> by <b>Night Rabbit Lab</b> · Based on ContentPlay by Arnav (Arnav12S)
-      <button id="coffee" class="ghost coffee" title="https://github.com/Arnav12S/iina-contentplay">Original: Arnav12S/iina-contentplay</button>
+        <div class="dedication">
+          <b>Tokki Play</b> by <b>Night Rabbit Lab</b> · Based on ContentPlay by Arnav (Arnav12S)
+          <button id="coffee" class="ghost coffee" title="https://github.com/Arnav12S/iina-contentplay">Original: Arnav12S/iina-contentplay</button>
+        </div>
+      </main>
     </div>
 
     <div id="footer">
@@ -455,13 +609,14 @@
         torrentioUrl: "https://torrentio.strem.fun"
       };
       var APP_STATE = { favorites: [], watchLater: [], continueWatching: [], progressByMedia: {} };
-      var activeTab = "discover"; // "discover" | "continue" | "favorites" | "watchLater"
+      var activeTab = "home"; // "home" | category key | "continue" | "favorites" | "watchLater"
       function CINEMETA() { return (CONFIG.cinemetaUrl || "").replace(/\/+$/, ""); }
       function csv(s) { return String(s || "").split(",").map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean); }
       var current = { id: null, name: "", poster: "", releaseInfo: "", seasons: [], activeSeason: null };
       var recent = [];
       var job = null;          // in-flight resolve: { cancelled }
       var searchSeq = 0;       // ignores responses from superseded searches
+      var lastSearchQuery = "", lastSearchMetas = null;
       var logLines = [];
 
       function fmtClock(sec) {
@@ -510,14 +665,32 @@
         if (kind !== "err") $("log").classList.add("hidden");
       }
       function setProgress(frac) { $("bar").style.width = frac ? Math.round(frac * 100) + "%" : "0"; }
+      function setSidebarOpen(on) {
+        var sb = $("sidebar"), bd = $("sbBackdrop");
+        if (sb) sb.classList.toggle("open", !!on);
+        if (bd) bd.classList.toggle("open", !!on);
+      }
+      function syncNavActive() {
+        var activeKey = view === "downloads" ? "__downloads__" : activeTab;
+        Array.prototype.forEach.call(document.querySelectorAll("#sidebar .sb-item"), function (el) {
+          var isMatch = (el.dataset.action === "downloads" && activeKey === "__downloads__") ||
+                        (el.dataset.cat && el.dataset.cat === activeKey);
+          el.classList.toggle("active", !!isMatch);
+        });
+        Array.prototype.forEach.call(document.querySelectorAll("#quickCats .chip"), function (el) {
+          el.classList.toggle("active", el.dataset.cat === activeKey);
+        });
+      }
       var view = "search", prevView = "search";
       function show(v) {
         if (v !== view) { prevView = view; view = v; }
+        setSidebarOpen(false);
         $("searchView").classList.toggle("hidden", v !== "search");
         $("movieView").classList.toggle("hidden", v !== "movie");
         $("seriesView").classList.toggle("hidden", v !== "series");
         $("streamsView").classList.toggle("hidden", v !== "streams");
         $("downloadsView").classList.toggle("hidden", v !== "downloads");
+        syncNavActive();
         window.scrollTo(0, 0);
       }
       function escapeHtml(s) {
@@ -651,7 +824,7 @@
       // ---- search (movies + series) ----
       function setSearching(on) {
         $("go").disabled = on;
-        $("go").textContent = on ? "Searching…" : "Search";
+        $("go").textContent = on ? "Поиск…" : "Найти";
       }
       // Search merges three sources, because each alone misses a lot:
       //   * IMDb's suggestion endpoint: popularity-ranked and typo-tolerant
@@ -768,6 +941,11 @@
             if (!dup.id && m.id) { dup.id = m.id; dup._tmdb = null; byId[m.id] = dup; }
             if (!(dup.genres && dup.genres.length) && m.genres && m.genres.length) dup.genres = m.genres;
             if (!dup.poster && m.poster) dup.poster = m.poster;
+            if (!dup.released && m.released) dup.released = m.released;
+            if (!dup.imdbRating && m.imdbRating) dup.imdbRating = m.imdbRating;
+            if (!dup.voteAverage && m.voteAverage) dup.voteAverage = m.voteAverage;
+            if (!dup.originalLang && m.originalLang) dup.originalLang = m.originalLang;
+            if (m.isAnime) dup.isAnime = true;
             if (!dup._rank && m._rank) { dup._rank = m._rank; dup._score += popBonus(m._rank); }
             return;
           }
@@ -788,15 +966,42 @@
         return out;
       }
 
+      function renderSearchResults() {
+        var q = lastSearchQuery || $("q").value.trim();
+        if (!q || !lastSearchMetas) return [];
+        var list = filterAndSortMetas(lastSearchMetas, {
+          mediaType: filters.mediaType,
+          releaseStatus: filters.releaseStatus,
+          year: filters.year,
+          genres: filters.genre,
+          sort: filters.sort === "popular" ? "relevance" : filters.sort
+        });
+        if (!list.length) {
+          var emptyMsg = lastSearchMetas.length
+            ? "По выбранным фильтрам ничего не найдено для «" + escapeHtml(q) + "»."
+            : "Ничего не найдено по запросу «" + escapeHtml(q) + "».<br>Проверьте написание или вставьте IMDb ID (tt…).";
+          $("results").innerHTML = '<div class="empty">' + emptyMsg + "</div>";
+          setStatus(lastSearchMetas.length ? "0 из " + lastSearchMetas.length + " по фильтрам" : "");
+        } else {
+          renderCards($("results"), list);
+          setStatus(list.length === lastSearchMetas.length
+            ? "Найдено: " + list.length
+            : "Показано: " + list.length + " из " + lastSearchMetas.length);
+        }
+        return list;
+      }
+
       function doSearch() {
         var q = $("q").value.trim();
         if (!q) return;
         if (/^tt\d+$/.test(q)) return openId(q);
         var seq = ++searchSeq;
+        lastSearchQuery = q;
+        lastSearchMetas = null;
         $("results").innerHTML = "";
         updateHome();
         setSearching(true);
-        setStatus("Searching for “" + q + "”…");
+        setStatus("Ищем «" + q + "”…");
         dbg("search: " + q);
         // Any source may fail on its own; only when all fail is it an error.
         // Cinemeta matches whole words, so a trailing year ("dune 2021") is dropped for it.
@@ -809,17 +1014,12 @@
         Promise.all([soft("series"), soft("movie"), imdbSuggest(q), tmdbSearch(cq)]).then(function (res) {
           if (seq !== searchSeq) return;
           setSearching(false);
-          if (res[0].failed && res[1].failed && res[2].failed) { setStatus("Search failed. Check your connection.", "err"); return; }
+          if (res[0].failed && res[1].failed && res[2].failed) { setStatus("Ошибка поиска. Проверьте соединение.", "err"); return; }
           var sources = { series: res[0].metas, movie: res[1].metas, imdb: res[2].metas, tmdb: res[3].metas, more: [] };
           function render() {
             var metas = mergeResults(q, sources);
-            if (!metas.length) {
-              $("results").innerHTML = '<div class="empty">No matches for “' + escapeHtml(q) + '”.<br>Check the spelling or paste the IMDb ID (tt…).</div>';
-              setStatus("");
-            } else {
-              renderCards($("results"), metas);
-              setStatus(metas.length + (metas.length === 1 ? " result" : " results"));
-            }
+            lastSearchMetas = metas;
+            renderSearchResults();
             return metas;
           }
           var metas = render();
@@ -842,7 +1042,7 @@
         }).catch(function (e) {
           if (seq !== searchSeq) return;
           setSearching(false);
-          setStatus("Search failed. Check your connection.", "err");
+          setStatus("Ошибка поиска. Проверьте соединение.", "err");
           dbg("search failed: " + e.message, true);
         });
       }
@@ -1040,6 +1240,7 @@
       // so Discover, Search and Recently-played all reuse the exact same play flow.
       function posterTile(m, removable) {
         var isMovie = m.type === "movie";
+        var isAnime = isAnimeMeta(m);
         var tile = document.createElement("div");
         tile.className = "tile" + (removable ? " has-rm" : "");
         if (isMovie && m.id) tile.dataset.sid = m.id;
@@ -1059,17 +1260,24 @@
         } else if (m.resume) {
           progText = m.resume;
         }
+        var isUp = isUpcomingMeta(m);
+        var shortRel = m.released ? fmtShortReleaseDate(m.released) : "";
+        var upText = (!progText && isUp) ? (shortRel ? "Скоро · " + shortRel : "Скоро") : "";
+        var ratingVal = m.imdbRating ? String(m.imdbRating) : (m.voteAverage >= 1 ? Number(m.voteAverage).toFixed(1) : "");
+        var tagLabel = isAnime ? "ANIME" : (isMovie ? "MOVIE" : "SERIES");
+        var subDate = (isUp && shortRel) ? shortRel : (m.releaseInfo || "");
         tile.innerHTML =
-          '<div class="poster"><span class="tag">' + (isMovie ? "MOVIE" : "SERIES") + "</span>" + poster +
+          '<div class="poster"><span class="tag">' + tagLabel + "</span>" + poster +
           '<div class="qacts' + (favOn || wlOn ? " has-active" : "") + '">' +
             '<button class="qbtn fav' + (favOn ? " on" : "") + '" type="button" title="Избранное">★</button>' +
             '<button class="qbtn wl' + (wlOn ? " on" : "") + '" type="button" title="Смотреть позже">🕒</button>' +
           "</div>" +
           (removable ? '<button class="rm" type="button" title="Удалить" aria-label="Remove ' + escapeHtml(m.name) + '">✕</button>' : "") +
-          (progText ? '<span class="progbadge">' + escapeHtml(progText) + "</span>" : "") +
+          (progText ? '<span class="progbadge">' + escapeHtml(progText) + "</span>" : upText ? '<span class="upbadge">' + escapeHtml(upText) + "</span>" : "") +
+          (ratingVal ? '<span class="rbadge">★ ' + escapeHtml(ratingVal) + "</span>" : "") +
           (isMovie ? '<span class="dls"></span>' : "") + "</div>" +
           '<div class="t">' + escapeHtml(m.name) + "</div>" +
-          '<div class="y">' + escapeHtml([m.releaseInfo, (m.genres || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ")) + "</div>";
+          '<div class="y">' + escapeHtml([subDate, (m.genres || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ")) + "</div>";
         tile.addEventListener("click", function () { pickMeta(m); });
 
         var favBtn = tile.querySelector(".qbtn.fav");
@@ -1164,8 +1372,30 @@
       var TMDB = "https://api.themoviedb.org/3";
       var TMDB_IMG = "https://image.tmdb.org/t/p/w342";
       var BOARD_MAX = 18;
-      var filters = { lang: [], genre: [] };   // arrays; empty = all
+      var filters = {
+        lang: [],
+        genre: [],
+        mediaType: "all",       // "all" | "movie" | "series" | "anime"
+        releaseStatus: "all",   // "all" | "released" | "upcoming"
+        year: "",               // "" | "2026" | "2020s" | "2010s" | "2000s" | "classic"
+        sort: "popular"         // "popular" | "newest" | "rating" | "soonest"
+      };
       var discoverSeq = 0, discoverRendered = false, tmdbGenres = null, fellBack = false;
+      var catState = { page: 1, items: [], hasMore: false, loading: false };
+
+      var CATEGORIES = {
+        home:        { key: "home",        title: "Обзор",             media: "both",   defaultStatus: "all",      defaultSort: "popular" },
+        movies:      { key: "movies",      title: "Фильмы",            media: "movie",  defaultStatus: "all",      defaultSort: "popular" },
+        series:      { key: "series",      title: "Сериалы",           media: "series", defaultStatus: "all",      defaultSort: "popular" },
+        anime:       { key: "anime",       title: "Аниме",             media: "both",   defaultStatus: "all",      defaultSort: "popular", baseGenre: "Animation", origLang: "ja", tmdbGenreIds: { movie: 16, tv: 16 } },
+        animation:   { key: "animation",   title: "Мультфильмы",       media: "both",   defaultStatus: "all",      defaultSort: "popular", baseGenre: "Animation", tmdbGenreIds: { movie: 16, tv: 16 } },
+        kdrama:      { key: "kdrama",      title: "Дорамы (K-Drama)",  media: "series", defaultStatus: "all",      defaultSort: "popular", origLang: "ko" },
+        documentary: { key: "documentary", title: "Документальные",    media: "both",   defaultStatus: "all",      defaultSort: "popular", baseGenre: "Documentary", tmdbGenreIds: { movie: 99, tv: 99 } },
+        released:    { key: "released",    title: "Новинки",           media: "both",   defaultStatus: "released", defaultSort: "newest" },
+        upcoming:    { key: "upcoming",    title: "Скоро выйдут",      media: "both",   defaultStatus: "upcoming", defaultSort: "soonest" },
+        top:         { key: "top",         title: "Топ рейтинга",      media: "both",   defaultStatus: "released", defaultSort: "rating" }
+      };
+      function isCategoryTab(tab) { return !!(tab && CATEGORIES[tab]); }
 
       // ---- reusable multi-select dropdown ----
       function closeAllPops(except) {
@@ -1260,7 +1490,25 @@
         if (Array.isArray(m.genres) && m.genres.length) return m.genres.slice(0, 3);
         return (m.links || []).filter(function (l) { return l && l.category === "Genres" && l.name; }).map(function (l) { return l.name; }).slice(0, 3);
       }
-      function cineMeta(m) { return { id: m.id, type: m.type, name: m.name, poster: m.poster || "", releaseInfo: m.resume || m.releaseInfo || m.year || "", genres: cineGenres(m) }; }
+      function isAnimeMeta(m) {
+        if (!m) return false;
+        if (m.isAnime || m.type === "anime") return true;
+        return m.originalLang === "ja" && (m.genres || []).some(function (g) { return /animation/i.test(g); });
+      }
+      function cineMeta(m) {
+        var gs = cineGenres(m);
+        return {
+          id: m.id,
+          type: m.type,
+          name: m.name,
+          poster: m.poster || "",
+          releaseInfo: m.resume || m.releaseInfo || m.year || "",
+          released: m.released ? String(m.released).slice(0, 10) : "",
+          imdbRating: m.imdbRating ? String(m.imdbRating) : "",
+          genres: gs,
+          isAnime: m.type === "anime"
+        };
+      }
       // TMDB's genre ids are a fixed, published list; short names to match Cinemeta's.
       var TMDB_GENRE_NAMES = { 28: "Action", 12: "Adventure", 16: "Animation", 35: "Comedy", 80: "Crime", 99: "Documentary", 18: "Drama",
         10751: "Family", 14: "Fantasy", 36: "History", 27: "Horror", 10402: "Music", 9648: "Mystery", 10749: "Romance", 878: "Sci-Fi",
@@ -1269,12 +1517,18 @@
       function tmdbMeta(x, media) {
         var isTv = media === "tv";
         var date = isTv ? x.first_air_date : x.release_date;
+        var gids = x.genre_ids || [];
         return {
           id: null, type: isTv ? "series" : "movie",
           name: isTv ? (x.name || x.original_name || "") : (x.title || x.original_title || ""),
           poster: x.poster_path ? TMDB_IMG + x.poster_path : "",
           releaseInfo: date ? String(date).slice(0, 4) : "",
-          genres: (x.genre_ids || []).map(function (g) { return TMDB_GENRE_NAMES[g]; }).filter(Boolean).slice(0, 3),
+          released: date ? String(date).slice(0, 10) : "",
+          voteAverage: Number(x.vote_average) || 0,
+          popularity: Number(x.popularity) || 0,
+          originalLang: x.original_language || "",
+          isAnime: gids.indexOf(16) >= 0 && x.original_language === "ja",
+          genres: gids.map(function (g) { return TMDB_GENRE_NAMES[g]; }).filter(Boolean).slice(0, 3),
           _tmdb: { media: media, id: x.id }
         };
       }
@@ -1283,32 +1537,191 @@
           .then(function (d) { return (d && d.imdb_id) || null; });
       }
 
+      // ---- Date, release status & category filtering helpers ----
+      function localIsoDate(d) {
+        return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+      }
+      function todayIso() { return localIsoDate(new Date()); }
+      function tomorrowIso() { var d = new Date(); d.setDate(d.getDate() + 1); return localIsoDate(d); }
+      function daysAgoIso(n) { var d = new Date(); d.setDate(d.getDate() - n); return localIsoDate(d); }
+      function monthsAheadIso(n) { var d = new Date(); d.setMonth(d.getMonth() + n); return localIsoDate(d); }
+      function minIso(a, b) { return !a ? b : !b ? a : (a < b ? a : b); }
+      function maxIso(a, b) { return !a ? b : !b ? a : (a > b ? a : b); }
+      var RU_MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+      function fmtShortReleaseDate(iso) {
+        var m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!m) return "";
+        var yr = +m[1], mo = +m[2] - 1, dy = +m[3];
+        if (mo < 0 || mo > 11) return "";
+        var curYr = new Date().getFullYear();
+        return dy + " " + RU_MONTHS[mo] + (yr !== curYr ? " " + yr : "");
+      }
+      function metaDateKey(m) {
+        if (m && /^\d{4}-\d{2}-\d{2}/.test(m.released || "")) return m.released.slice(0, 10);
+        var y = year4(m);
+        return y ? (y + "-01-01") : "";
+      }
+      function isUpcomingMeta(m) {
+        if (!m) return false;
+        var today = todayIso();
+        if (m.released && /^\d{4}-\d{2}-\d{2}/.test(m.released)) return m.released.slice(0, 10) > today;
+        var y = year4(m);
+        return y > new Date().getFullYear();
+      }
+      function isReleasedMeta(m) {
+        if (!m) return false;
+        if (m.released && /^\d{4}-\d{2}-\d{2}/.test(m.released)) return m.released.slice(0, 10) <= todayIso();
+        var y = year4(m);
+        return y > 0 && y <= new Date().getFullYear();
+      }
+      function matchesYearFilter(m, yf) {
+        if (!yf) return true;
+        var y = year4(m);
+        if (!y) return false;
+        if (/^\d{4}$/.test(yf)) return y === +yf;
+        if (yf === "2020s") return y >= 2020 && y <= new Date().getFullYear() + 1;
+        if (yf === "2010s") return y >= 2010 && y <= 2019;
+        if (yf === "2000s") return y >= 2000 && y <= 2009;
+        if (yf === "classic") return y < 2000;
+        return true;
+      }
+      function metaRatingNum(m) {
+        if (!m) return 0;
+        if (m.imdbRating) return parseFloat(m.imdbRating) || 0;
+        if (m.voteAverage) return Number(m.voteAverage) || 0;
+        return 0;
+      }
+      function dedupeMetas(list) {
+        var out = [], seen = {};
+        (list || []).forEach(function (m) {
+          if (!m || !m.name) return;
+          var k = m.id ? ("id:" + m.id) : (m._tmdb ? ("t:" + m._tmdb.media + ":" + m._tmdb.id) : (m.type + ":" + normTitle(m.name) + ":" + year4(m)));
+          if (seen[k]) return;
+          seen[k] = true;
+          out.push(m);
+        });
+        return out;
+      }
+      function filterAndSortMetas(list, opts) {
+        var o = opts || {};
+        var res = dedupeMetas(list).filter(function (m) {
+          if (o.mediaType && o.mediaType !== "all") {
+            if (o.mediaType === "anime") {
+              if (!isAnimeMeta(m) && (m.genres || []).indexOf("Animation") < 0) return false;
+            } else if (m.type !== o.mediaType) {
+              return false;
+            }
+          }
+          if (o.releaseStatus === "released" && !isReleasedMeta(m)) return false;
+          if (o.releaseStatus === "upcoming" && !isUpcomingMeta(m)) return false;
+          if (o.year && !matchesYearFilter(m, o.year)) return false;
+          if (o.genres && o.genres.length) {
+            var mg = (m.genres || []).map(function (g) { return g.toLowerCase(); });
+            var ok = o.genres.some(function (ug) {
+              var u = ug.toLowerCase();
+              return mg.some(function (x) { return x === u || x.indexOf(u) >= 0 || u.indexOf(x) >= 0; });
+            });
+            if (!ok) return false;
+          }
+          return true;
+        });
+        var mode = o.sort || "popular";
+        if (mode === "relevance") return res;
+        res.sort(function (a, b) {
+          if (mode === "newest") {
+            return String(metaDateKey(b)).localeCompare(String(metaDateKey(a))) || (year4(b) - year4(a));
+          }
+          if (mode === "soonest") {
+            return String(metaDateKey(a) || "9999-99-99").localeCompare(String(metaDateKey(b) || "9999-99-99"));
+          }
+          if (mode === "rating") {
+            return (metaRatingNum(b) - metaRatingNum(a)) || ((b.popularity || 0) - (a.popularity || 0));
+          }
+          return ((b.popularity || 0) - (a.popularity || 0)) || ((b._rank ? 1 : 0) - (a._rank ? 1 : 0));
+        });
+        return res;
+      }
+
       // ---- catalog fetchers (each -> Promise<[normalized meta]>) ----
-      function cinePath(type, catId, extraGenre) {
+      function cinePath(type, catId, extraGenre, skip) {
         var p = CINEMETA() + "/catalog/" + type + "/" + catId;
-        if (extraGenre) p += "/genre=" + encodeURIComponent(extraGenre);
+        var ex = [];
+        if (extraGenre) ex.push("genre=" + encodeURIComponent(extraGenre));
+        if (skip && skip > 0) ex.push("skip=" + skip);
+        if (ex.length) p += "/" + ex.join("&");
         return p + ".json";
       }
-      function cineFetch(type, catId, extraGenre) {
-        return getJSON(cinePath(type, catId, extraGenre)).then(function (d) { return (d.metas || []).map(cineMeta); });
+      function cineFetch(type, catId, extraGenre, skip) {
+        return getJSON(cinePath(type, catId, extraGenre, skip)).then(function (d) { return (d.metas || []).map(cineMeta); });
       }
       function tmdbGenreId(media, name) { return tmdbGenres ? (tmdbGenres[media === "tv" ? "tv" : "movie"][name] || null) : null; }
-      // `lang` is a single ISO code ("" = any). Genres (filters.genre is an array)
-      // are OR'd with TMDB's pipe syntax so any selected genre qualifies.
-      function tmdbDiscover(media, sort, lang) {
-        var p = "/discover/" + media + "?sort_by=" + sort + "&include_adult=false&page=1";
-        if (lang) p += "&with_original_language=" + encodeURIComponent(lang);
-        if (filters.genre.length) {
-          var ids = filters.genre.map(function (n) { return tmdbGenreId(media, n); }).filter(Boolean);
-          if (ids.length) p += "&with_genres=" + ids.join("|");
+      function tmdbDiscoverQuery(media, opts) {
+        var o = opts || {};
+        var page = o.page || 1;
+        var dateField = media === "tv" ? "first_air_date" : "primary_release_date";
+        var sort = "popularity.desc";
+        if (o.sort === "newest") sort = dateField + ".desc";
+        else if (o.sort === "soonest") sort = dateField + ".asc";
+        else if (o.sort === "rating") sort = "vote_average.desc";
+
+        var gte = "", lte = "";
+        if (o.status === "released") {
+          lte = todayIso();
+          if (o.recentOnly) gte = daysAgoIso(120);
+        } else if (o.status === "upcoming") {
+          gte = tomorrowIso();
+          if (o.sort === "soonest" || !o.year) lte = monthsAheadIso(18);
         }
-        if (sort.indexOf("vote_average") >= 0) p += "&vote_count.gte=200";   // avoid single-vote 10/10s
-        // "Latest" = newest by release/air date; cap at today so unreleased
-        // future-dated entries don't fill the row.
-        var today = new Date().toISOString().slice(0, 10);
-        if (sort.indexOf("primary_release_date") >= 0) p += "&primary_release_date.lte=" + today;
-        if (sort.indexOf("first_air_date") >= 0) p += "&first_air_date.lte=" + today;
-        return tmdbGet(p).then(function (d) { return (d.results || []).map(function (x) { return tmdbMeta(x, media); }); });
+
+        if (o.year) {
+          var yGte = "", yLte = "", curYr = new Date().getFullYear();
+          if (/^\d{4}$/.test(o.year)) {
+            yGte = o.year + "-01-01"; yLte = o.year + "-12-31";
+          } else if (o.year === "2020s") {
+            yGte = "2020-01-01"; yLte = (o.status === "released" ? curYr : curYr + 1) + "-12-31";
+          } else if (o.year === "2010s") {
+            yGte = "2010-01-01"; yLte = "2019-12-31";
+          } else if (o.year === "2000s") {
+            yGte = "2000-01-01"; yLte = "2009-12-31";
+          } else if (o.year === "classic") {
+            yLte = "1999-12-31";
+          }
+          if (yGte) gte = maxIso(gte, yGte);
+          if (yLte) lte = minIso(lte, yLte);
+        }
+
+        if (gte && lte && gte > lte) {
+          return Promise.resolve({ metas: [], hasMore: false });
+        }
+
+        var p = "/discover/" + media + "?sort_by=" + encodeURIComponent(sort) + "&include_adult=false&page=" + page;
+        if (o.lang) p += "&with_original_language=" + encodeURIComponent(o.lang);
+
+        var baseGid = o.baseGenreId || null;
+        var userIds = (o.userGenres || []).map(function (n) { return tmdbGenreId(media, n); }).filter(Boolean);
+        if (baseGid && userIds.length) {
+          p += "&with_genres=" + baseGid + "," + userIds.join(",");
+        } else if (baseGid) {
+          p += "&with_genres=" + baseGid;
+        } else if (userIds.length) {
+          p += "&with_genres=" + userIds.join("|");
+        }
+
+        if (o.sort === "rating") {
+          p += "&vote_count.gte=" + ((baseGid || o.lang) ? "80" : "250");
+        } else if (o.status === "released" && o.sort === "newest") {
+          p += "&vote_count.gte=10";
+        }
+        if (gte) p += "&" + dateField + ".gte=" + gte;
+        if (lte) p += "&" + dateField + ".lte=" + lte;
+
+        return tmdbGet(p).then(function (d) {
+          var raw = (d && d.results) || [];
+          var metas = raw.filter(function (x) { return x && (x.poster_path || o.status === "upcoming"); })
+            .map(function (x) { return tmdbMeta(x, media); });
+          var totalPages = Number(d && d.total_pages) || 1;
+          return { metas: metas, hasMore: page < Math.min(totalPages, 20) };
+        });
       }
       function tmdbTrending(media) {
         return tmdbGet("/trending/" + media + "/week").then(function (d) { return (d.results || []).map(function (x) { return tmdbMeta(x, media); }); });
@@ -1324,64 +1737,240 @@
         });
       }
 
-      // The set of boards to show, given the active source and filters (both are
-      // arrays now: filters.lang, filters.genre; empty = all). With TMDB + one or
-      // more languages, each language gets its own Popular rows. Cinemeta has no
-      // language filter and only one genre slot, so it uses the first picked genre
-      // and drops the year board when a genre is set. Each board is static `metas`
-      // or a lazy `fetch`.
-      function discoverBoards() {
+      function cineCategoryFetch(catCfg, page) {
+        var skip = page > 1 ? (page - 1) * 100 : 0;
+        var mType = (filters.mediaType && filters.mediaType !== "all") ? filters.mediaType : catCfg.media;
+        var types = (mType === "movie") ? ["movie"] : (mType === "series") ? ["series"] : ["movie", "series"];
+        var genre = catCfg.baseGenre || (filters.genre.length ? filters.genre[0] : "");
+        var curYr = new Date().getFullYear();
+
+        var fetches = [];
+        types.forEach(function (t) {
+          var cType = t === "series" ? "series" : "movie";
+          if (filters.releaseStatus === "upcoming" || filters.sort === "soonest") {
+            var targetYr = /^\d{4}$/.test(filters.year) ? filters.year : String(curYr);
+            fetches.push(cineFetch(cType, "year", targetYr, skip).catch(function () { return []; }));
+            if (!filters.year && page === 1) {
+              fetches.push(cineFetch(cType, "year", String(curYr + 1), 0).catch(function () { return []; }));
+            }
+          } else if (/^\d{4}$/.test(filters.year) && !genre) {
+            fetches.push(cineFetch(cType, "year", filters.year, skip).catch(function () { return []; }));
+          } else if (filters.sort === "newest" && !filters.year && !genre) {
+            fetches.push(cineFetch(cType, "year", String(curYr), skip).catch(function () { return []; }));
+          } else if (filters.sort === "rating") {
+            fetches.push(cineFetch(cType, "imdbRating", genre, skip).catch(function () { return []; }));
+          } else {
+            fetches.push(cineFetch(cType, "top", genre, skip).catch(function () { return []; }));
+          }
+        });
+
+        return Promise.all(fetches).then(function (batches) {
+          var raw = [];
+          batches.forEach(function (b) { raw = raw.concat(b || []); });
+          var list = filterAndSortMetas(raw, {
+            mediaType: mType === "anime" ? "anime" : "all",
+            releaseStatus: filters.releaseStatus,
+            year: filters.year,
+            genres: catCfg.baseGenre ? filters.genre : filters.genre,
+            sort: filters.sort
+          });
+          return { metas: list, hasMore: raw.length >= 90 && page < 5 };
+        });
+      }
+
+      function tmdbCategoryFetch(catCfg, page) {
+        var mType = (filters.mediaType && filters.mediaType !== "all") ? filters.mediaType : catCfg.media;
+        var medias = [];
+        if (mType === "movie") medias = ["movie"];
+        else if (mType === "series") medias = ["tv"];
+        else medias = ["movie", "tv"];
+
+        var lang = catCfg.origLang || (filters.lang.length ? filters.lang[0] : "");
+        var isAnimeTypeFilter = filters.mediaType === "anime" && !catCfg.baseGenre;
+        var queries = medias.map(function (media) {
+          var baseGid = (catCfg.tmdbGenreIds && catCfg.tmdbGenreIds[media]) || (isAnimeTypeFilter ? 16 : null);
+          var effectiveLang = isAnimeTypeFilter ? "ja" : lang;
+          return tmdbDiscoverQuery(media, {
+            page: page,
+            sort: filters.sort,
+            lang: effectiveLang,
+            baseGenreId: baseGid,
+            userGenres: filters.genre,
+            status: filters.releaseStatus,
+            year: filters.year,
+            recentOnly: catCfg.key === "released" && filters.releaseStatus === "released" && !filters.year
+          }).catch(function (e) {
+            dbg("tmdb cat " + media + ": " + e.message, true);
+            return { metas: [], hasMore: false, failed: true };
+          });
+        });
+
+        return Promise.all(queries).then(function (resList) {
+          if (resList.every(function (r) { return r.failed; }) && tmdbBlocked) {
+            throw new Error("TMDB unreachable");
+          }
+          var merged = [], hasMore = false;
+          resList.forEach(function (r) {
+            merged = merged.concat(r.metas || []);
+            if (r.hasMore) hasMore = true;
+          });
+          var list = filterAndSortMetas(merged, {
+            releaseStatus: filters.releaseStatus,
+            year: filters.year,
+            sort: filters.sort
+          });
+          return { metas: list, hasMore: hasMore };
+        });
+      }
+
+      // Home overview boards: showcase key categories with "Все ›" links into full browsing.
+      function homeBoards() {
         var boards = [], langs = filters.lang, genres = filters.genre;
-        if (recent && recent.length) boards.push({ title: "Recently played", metas: recent.map(cineMeta), removable: true });
+        var curYr = String(new Date().getFullYear());
+        var g = genres.length ? genres[0] : "";
+        var st = filters.releaseStatus !== "all" ? filters.releaseStatus : "";
+        var yf = filters.year || "";
+
+        if (recent && recent.length && !st && !yf) {
+          boards.push({ title: "Недавно смотрели", metas: recent.map(cineMeta), removable: true });
+        }
+
         if (tmdbUsable()) {
           if (langs.length) {
             langs.forEach(function (code) {
               var ln = langName(code);
-              boards.push({ title: "Popular Movies · " + ln, fetch: function () { return tmdbDiscover("movie", "popularity.desc", code); } });
-              boards.push({ title: "Latest Movies · " + ln, fetch: function () { return tmdbDiscover("movie", "primary_release_date.desc", code); } });
-              boards.push({ title: "Popular Series · " + ln, fetch: function () { return tmdbDiscover("tv", "popularity.desc", code); } });
-              boards.push({ title: "Latest Series · " + ln, fetch: function () { return tmdbDiscover("tv", "first_air_date.desc", code); } });
+              boards.push({
+                title: "Популярные фильмы · " + ln,
+                cat: "movies",
+                fetch: function () { return tmdbDiscoverQuery("movie", { lang: code, userGenres: genres, status: st, year: yf, sort: filters.sort }).then(function (r) { return r.metas; }); }
+              });
+              boards.push({
+                title: "Популярные сериалы · " + ln,
+                cat: "series",
+                fetch: function () { return tmdbDiscoverQuery("tv", { lang: code, userGenres: genres, status: st, year: yf, sort: filters.sort }).then(function (r) { return r.metas; }); }
+              });
             });
-          } else if (genres.length) {
-            boards.push({ title: "Popular Movies", fetch: function () { return tmdbDiscover("movie", "popularity.desc", ""); } });
-            boards.push({ title: "Popular Series", fetch: function () { return tmdbDiscover("tv", "popularity.desc", ""); } });
-            boards.push({ title: "Top Rated Movies", fetch: function () { return tmdbDiscover("movie", "vote_average.desc", ""); } });
-            boards.push({ title: "Top Rated Series", fetch: function () { return tmdbDiscover("tv", "vote_average.desc", ""); } });
-          } else {
-            boards.push({ title: "Trending Movies", fetch: function () { return tmdbTrending("movie"); } });
-            boards.push({ title: "Trending Series", fetch: function () { return tmdbTrending("tv"); } });
-            boards.push({ title: "Popular Movies", fetch: function () { return tmdbDiscover("movie", "popularity.desc", ""); } });
-            boards.push({ title: "Top Rated Series", fetch: function () { return tmdbDiscover("tv", "vote_average.desc", ""); } });
+            return boards;
+          }
+          var wantMovie = filters.mediaType === "all" || filters.mediaType === "movie";
+          var wantTv = filters.mediaType === "all" || filters.mediaType === "series" || filters.mediaType === "anime";
+          if (filters.mediaType === "anime") {
+            boards.push({ title: "Популярное аниме", cat: "anime", fetch: function () { return Promise.all([tmdbDiscoverQuery("tv", { lang: "ja", baseGenreId: 16, userGenres: genres, status: st, year: yf, sort: filters.sort }), tmdbDiscoverQuery("movie", { lang: "ja", baseGenreId: 16, userGenres: genres, status: st, year: yf, sort: filters.sort })]).then(function (r) { return filterAndSortMetas(r[0].metas.concat(r[1].metas), { sort: filters.sort }); }); } });
+            boards.push({ title: "Скоро выйдет (Аниме)", cat: "anime", fetch: function () { return tmdbDiscoverQuery("tv", { lang: "ja", baseGenreId: 16, userGenres: genres, status: "upcoming", sort: "soonest" }).then(function (r) { return r.metas; }); } });
+            return boards;
+          }
+          if (wantMovie && st !== "upcoming") {
+            boards.push({
+              title: (genres.length || st || yf) ? "Фильмы" : "Популярные фильмы",
+              cat: "movies",
+              fetch: function () { return (genres.length || st || yf || filters.sort !== "popular") ? tmdbDiscoverQuery("movie", { userGenres: genres, status: st, year: yf, sort: filters.sort }).then(function (r) { return r.metas; }) : tmdbTrending("movie"); }
+            });
+          }
+          if (wantTv && st !== "upcoming") {
+            boards.push({
+              title: (genres.length || st || yf) ? "Сериалы" : "Популярные сериалы",
+              cat: "series",
+              fetch: function () { return (genres.length || st || yf || filters.sort !== "popular") ? tmdbDiscoverQuery("tv", { userGenres: genres, status: st, year: yf, sort: filters.sort }).then(function (r) { return r.metas; }) : tmdbTrending("tv"); }
+            });
+          }
+          if (!genres.length && st !== "upcoming") {
+            boards.push({
+              title: "Аниме в тренде",
+              cat: "anime",
+              fetch: function () { return tmdbDiscoverQuery("tv", { lang: "ja", baseGenreId: 16, status: "released", year: yf, sort: "popular" }).then(function (r) { return r.metas; }); }
+            });
+            boards.push({
+              title: "Новинки кино и сериалов",
+              cat: "released",
+              fetch: function () { return tmdbDiscoverQuery("movie", { status: "released", recentOnly: true, year: yf, sort: "newest" }).then(function (r) { return r.metas; }); }
+            });
+          }
+          if (st !== "released") {
+            boards.push({
+              title: "Скоро выйдут",
+              cat: "upcoming",
+              fetch: function () {
+                return Promise.all([
+                  wantMovie ? tmdbDiscoverQuery("movie", { userGenres: genres, status: "upcoming", year: yf, sort: "soonest" }) : Promise.resolve({ metas: [] }),
+                  wantTv ? tmdbDiscoverQuery("tv", { userGenres: genres, status: "upcoming", year: yf, sort: "soonest" }) : Promise.resolve({ metas: [] })
+                ]).then(function (r) { return filterAndSortMetas(r[0].metas.concat(r[1].metas), { sort: "soonest" }); });
+              }
+            });
+          }
+          if (!st && !yf) {
+            boards.push({
+              title: "Топ рейтинга",
+              cat: "top",
+              fetch: function () { return tmdbDiscoverQuery(wantMovie ? "movie" : "tv", { userGenres: genres, status: "released", sort: "rating" }).then(function (r) { return r.metas; }); }
+            });
           }
         } else {
-          var g = genres.length ? genres[0] : "";
-          if (g) {
-            boards.push({ title: "Popular Movies", fetch: function () { return cineFetch("movie", "top", g); } });
-            boards.push({ title: "Popular Series", fetch: function () { return cineFetch("series", "top", g); } });
-            boards.push({ title: "Top Rated Movies", fetch: function () { return cineFetch("movie", "imdbRating", g); } });
-            boards.push({ title: "Top Rated Series", fetch: function () { return cineFetch("series", "imdbRating", g); } });
-          } else {
-            boards.push({ title: "Popular Movies", fetch: function () { return cineFetch("movie", "top", ""); } });
-            boards.push({ title: "Popular Series", fetch: function () { return cineFetch("series", "top", ""); } });
-            boards.push({ title: "New Movies This Year", fetch: function () { return cineFetch("movie", "year", String(new Date().getFullYear())); } });
-            boards.push({ title: "Top Rated Movies", fetch: function () { return cineFetch("movie", "imdbRating", ""); } });
-            boards.push({ title: "Top Rated Series", fetch: function () { return cineFetch("series", "imdbRating", ""); } });
+          var mType = filters.mediaType;
+          if (mType === "anime") {
+            boards.push({ title: "Анимация и аниме · Сериалы", cat: "anime", fetch: function () { return cineFetch("series", "top", "Animation").then(function (xs) { return filterAndSortMetas(xs, { releaseStatus: filters.releaseStatus, year: yf, sort: filters.sort }); }); } });
+            boards.push({ title: "Анимация и аниме · Фильмы", cat: "anime", fetch: function () { return cineFetch("movie", "top", "Animation").then(function (xs) { return filterAndSortMetas(xs, { releaseStatus: filters.releaseStatus, year: yf, sort: filters.sort }); }); } });
+            return boards;
+          }
+          if ((mType === "all" || mType === "movie") && st !== "upcoming") {
+            boards.push({
+              title: "Популярные фильмы",
+              cat: "movies",
+              fetch: function () { return cineFetch("movie", filters.sort === "rating" ? "imdbRating" : "top", g).then(function (xs) { return filterAndSortMetas(xs, { releaseStatus: filters.releaseStatus, year: yf, sort: filters.sort }); }); }
+            });
+          }
+          if ((mType === "all" || mType === "series") && st !== "upcoming") {
+            boards.push({
+              title: "Популярные сериалы",
+              cat: "series",
+              fetch: function () { return cineFetch("series", filters.sort === "rating" ? "imdbRating" : "top", g).then(function (xs) { return filterAndSortMetas(xs, { releaseStatus: filters.releaseStatus, year: yf, sort: filters.sort }); }); }
+            });
+          }
+          if (!g && st !== "upcoming") {
+            boards.push({
+              title: "Новинки " + curYr + " года",
+              cat: "released",
+              fetch: function () { return cineFetch("movie", "year", yf && /^\d{4}$/.test(yf) ? yf : curYr).then(function (xs) { return filterAndSortMetas(xs, { releaseStatus: "released", sort: "newest" }); }); }
+            });
+          }
+          if (st !== "released") {
+            boards.push({
+              title: "Скоро выйдут",
+              cat: "upcoming",
+              fetch: function () { return cineFetch("movie", "year", curYr).then(function (xs) { return filterAndSortMetas(xs, { releaseStatus: "upcoming", year: yf, sort: "soonest" }); }); }
+            });
+          }
+          if (!st && !yf) {
+            boards.push({
+              title: "Топ рейтинга",
+              cat: "top",
+              fetch: function () { return cineFetch("movie", "imdbRating", g); }
+            });
           }
         }
         return boards;
       }
 
-      function renderDiscover() {
+      function renderHomeBoards() {
         var seq = ++discoverSeq;
         var box = $("discover"); box.innerHTML = "";
         updateLangHint();
-        discoverBoards().forEach(function (b) {
+        updateCatHeaderAndHint();
+        homeBoards().forEach(function (b) {
           var sec = document.createElement("div"); sec.className = "board";
-          var h = document.createElement("h2"); h.textContent = b.title; sec.appendChild(h);
+          var head = document.createElement("div"); head.className = "board-head";
+          var h = document.createElement("h2"); h.textContent = b.title; head.appendChild(h);
+          if (b.cat && CATEGORIES[b.cat]) {
+            var more = document.createElement("button");
+            more.type = "button"; more.className = "board-more";
+            more.textContent = "Все ›";
+            more.addEventListener("click", function () { selectCategory(b.cat); });
+            head.appendChild(more);
+          }
+          sec.appendChild(head);
           var grid = document.createElement("div"); grid.className = "grid"; sec.appendChild(grid);
           box.appendChild(sec);
           if (b.metas) { renderCards(grid, b.metas.slice(0, BOARD_MAX), !!b.removable); return; }
-          grid.innerHTML = '<div class="msg">Loading…</div>';
+          grid.innerHTML = '<div class="msg">Загрузка…</div>';
           b.fetch().then(function (metas) {
             if (seq !== discoverSeq) return;
             if (!metas || !metas.length) { sec.remove(); return; }
@@ -1390,44 +1979,184 @@
             if (seq !== discoverSeq) return;
             dbg("discover " + b.title + ": " + e.message, true);
             if (tmdbOn() && tmdbBlocked && !fellBack) {
-              // TMDB is unreachable — rebuild the boards from Cinemeta instead.
               fellBack = true;
               dbg("TMDB unreachable, falling back to Cinemeta", true);
               renderDiscover();
               return;
             }
-            grid.innerHTML = '<div class="msg err">Couldn’t load.</div>';
+            grid.innerHTML = '<div class="msg err">Не удалось загрузить.</div>';
           });
         });
+      }
+
+      function renderCategoryView(resetPage) {
+        var catCfg = CATEGORIES[activeTab];
+        if (!catCfg || catCfg.key === "home") return;
+        var seq = ++discoverSeq;
+        if (resetPage !== false) {
+          catState.page = 1;
+          catState.items = [];
+          catState.hasMore = false;
+        }
+        catState.loading = true;
+        updateLangHint();
+        updateCatHeaderAndHint();
+
+        var grid = $("catGrid"), lmWrap = $("catLoadMoreWrap"), lmBtn = $("catLoadMore");
+        if (catState.page === 1) {
+          grid.innerHTML = '<div class="msg">Загрузка категории «' + escapeHtml(catCfg.title) + '»…</div>';
+          lmWrap.classList.add("hidden");
+        } else {
+          lmBtn.disabled = true;
+          lmBtn.textContent = "Загрузка…";
+        }
+
+        var p = tmdbUsable() ? tmdbCategoryFetch(catCfg, catState.page) : cineCategoryFetch(catCfg, catState.page);
+        p.then(function (res) {
+          if (seq !== discoverSeq) return;
+          catState.loading = false;
+          var list = (res && res.metas) || [];
+          catState.items = dedupeMetas(catState.page === 1 ? list : catState.items.concat(list));
+          catState.hasMore = !!(res && res.hasMore);
+          if (!catState.items.length) {
+            grid.innerHTML = '<div class="empty">По выбранным фильтрам ничего не найдено.<br>Попробуйте изменить год, статус выхода или жанр.</div>';
+          } else {
+            renderCards(grid, catState.items);
+          }
+          $("catMetaInfo").textContent = catState.items.length ? ("Показано: " + catState.items.length) : "";
+          lmWrap.classList.toggle("hidden", !catState.hasMore);
+          lmBtn.disabled = false;
+          lmBtn.textContent = "Загрузить ещё";
+        }).catch(function (e) {
+          if (seq !== discoverSeq) return;
+          catState.loading = false;
+          dbg("category " + catCfg.key + ": " + e.message, true);
+          if (tmdbOn() && tmdbBlocked && !fellBack) {
+            fellBack = true;
+            renderCategoryView(true);
+            return;
+          }
+          if (catState.page === 1) grid.innerHTML = '<div class="msg err">Не удалось загрузить категорию.</div>';
+          lmBtn.disabled = false;
+          lmBtn.textContent = "Загрузить ещё";
+        });
+      }
+
+      function loadMoreCategory() {
+        if (catState.loading || !catState.hasMore) return;
+        catState.page += 1;
+        renderCategoryView(false);
+      }
+
+      function renderDiscover() {
+        if (!isCategoryTab(activeTab)) return;
+        if (activeTab === "home") renderHomeBoards();
+        else renderCategoryView(true);
       }
 
       // ---- filters ----
       function updateLangHint() {
         var h = $("langHint");
         if (filters.lang.length && !tmdbOn()) {
-          h.textContent = "Language filtering needs a TMDB key (Settings ▸ Plugins ▸ Tokki Play).";
+          h.textContent = "Фильтр по языкам требует TMDB API key (введите ключ ниже или в Settings ▸ Tokki Play).";
           h.classList.remove("hidden");
         } else h.classList.add("hidden");
+      }
+      function updateCatHeaderAndHint() {
+        var searching = !!$("q").value.trim();
+        var catCfg = CATEGORIES[activeTab];
+        var showHeader = !searching && !!catCfg && catCfg.key !== "home";
+        $("catHeader").classList.toggle("hidden", !showHeader);
+        if (showHeader) {
+          $("catTitle").textContent = catCfg.title;
+          $("catSourceBadge").textContent = tmdbUsable() ? "TMDB" : "Cinemeta";
+          $("catSourceBadge").classList.remove("hidden");
+          var dirty = filters.mediaType !== "all" ||
+            filters.releaseStatus !== catCfg.defaultStatus ||
+            filters.year !== "" ||
+            filters.sort !== catCfg.defaultSort ||
+            filters.genre.length > 0;
+          $("resetFilters").classList.toggle("hidden", !dirty);
+        } else {
+          $("catMetaInfo").textContent = "";
+        }
+        var ch = $("catHint");
+        if (!searching && !tmdbUsable() && catCfg && (catCfg.key === "anime" || catCfg.key === "kdrama")) {
+          ch.textContent = catCfg.key === "anime"
+            ? "Совет: без TMDB-ключа в «Аниме» попадает и западная анимация. Бесплатный TMDB-ключ включит точный фильтр по японскому аниме."
+            : "Совет: точная подборка корейских дорам работает с бесплатным TMDB-ключом (без него показаны популярные сериалы).";
+          ch.classList.remove("hidden");
+        } else {
+          ch.classList.add("hidden");
+        }
+      }
+      function syncFilterControls() {
+        var searching = !!$("q").value.trim();
+        var catCfg = CATEGORIES[activeTab] || CATEGORIES.home;
+        var fixedMedia = !searching && (catCfg.media === "movie" || catCfg.media === "series");
+        $("fTypeGroup").classList.toggle("hidden", fixedMedia);
+        Array.prototype.forEach.call(document.querySelectorAll("#fTypeGroup .seg-btn"), function (b) {
+          var isAnimeBtn = b.dataset.mtype === "anime";
+          if (isAnimeBtn) b.classList.toggle("hidden", !searching && (catCfg.key === "anime" || catCfg.key === "animation" || catCfg.key === "documentary"));
+          b.classList.toggle("active", b.dataset.mtype === filters.mediaType);
+        });
+        Array.prototype.forEach.call(document.querySelectorAll("#fStatusGroup .seg-btn"), function (b) {
+          b.classList.toggle("active", b.dataset.rstatus === filters.releaseStatus);
+        });
+        $("fYear").value = filters.year;
+        $("fSort").value = filters.sort;
+        var showSoonestOpt = filters.releaseStatus === "upcoming" || catCfg.key === "upcoming" || searching;
+        var soonOpt = $("fSort").querySelector('option[value="soonest"]');
+        if (soonOpt) soonOpt.disabled = false;
+        $("fLangGroup").classList.toggle("hidden", searching || !!(catCfg && catCfg.origLang));
+        updateCatHeaderAndHint();
+      }
+      function onFilterChanged() {
+        syncFilterControls();
+        if ($("q").value.trim()) {
+          if (lastSearchMetas) renderSearchResults();
+        } else if (isCategoryTab(activeTab)) {
+          renderDiscover();
+        }
+      }
+      function populateYearFilter() {
+        var sel = $("fYear"), curYr = new Date().getFullYear();
+        var opts = [
+          { v: "", l: "Любой год" },
+          { v: String(curYr + 1), l: String(curYr + 1) + " (Ожидается)" },
+          { v: String(curYr), l: String(curYr) },
+          { v: String(curYr - 1), l: String(curYr - 1) },
+          { v: String(curYr - 2), l: String(curYr - 2) },
+          { v: String(curYr - 3), l: String(curYr - 3) },
+          { v: "2020s", l: "2020–" + curYr },
+          { v: "2010s", l: "2010–2019" },
+          { v: "2000s", l: "2000–2009" },
+          { v: "classic", l: "До 2000" }
+        ];
+        sel.innerHTML = opts.map(function (o) {
+          return '<option value="' + escapeHtml(o.v) + '">' + escapeHtml(o.l) + "</option>";
+        }).join("");
+        sel.value = filters.year;
       }
       // The Language picker: a friendly multi-select of all languages, defaulting
       // to the saved `discoverLang` codes. Changing it persists the choice (so it
       // sticks) and re-renders when TMDB can act on it.
       function populateLangFilter() {
-        multiSelect($("fLang"), LANGUAGES, csv(CONFIG.discoverLang), "All languages", function (sel) {
+        multiSelect($("fLang"), LANGUAGES, csv(CONFIG.discoverLang), "Все языки", function (sel) {
           filters.lang = sel;
           CONFIG.discoverLang = sel.join(",");
           savePref("discoverLang", CONFIG.discoverLang);
           updateLangHint();
-          if (tmdbOn()) renderDiscover();   // language only re-ranks boards with TMDB
+          if (tmdbOn() && !$("q").value.trim() && isCategoryTab(activeTab)) renderDiscover();
         });
         filters.lang = csv(CONFIG.discoverLang);
       }
       function populateGenreFilter(names) {
         var opts = (names || CINEMETA_GENRES).map(function (g) { return { value: g, label: g }; });
         filters.genre = filters.genre.filter(function (g) { return opts.some(function (o) { return o.value === g; }); });
-        multiSelect($("fGenre"), opts, filters.genre, "All genres", function (sel) {
+        multiSelect($("fGenre"), opts, filters.genre, "Все жанры", function (sel) {
           filters.genre = sel;
-          renderDiscover();
+          onFilterChanged();
         });
       }
 
@@ -1435,12 +2164,10 @@
         var cw = APP_STATE.continueWatching || [];
         var fav = APP_STATE.favorites || [];
         var wl = APP_STATE.watchLater || [];
-        $("cntContinue").textContent = cw.length ? "(" + cw.length + ")" : "";
-        $("cntFav").textContent = fav.length ? "(" + fav.length + ")" : "";
-        $("cntWl").textContent = wl.length ? "(" + wl.length + ")" : "";
-        Array.prototype.forEach.call(document.querySelectorAll("#navTabs .tab"), function (t) {
-          t.classList.toggle("active", t.dataset.tab === activeTab);
-        });
+        $("cntContinue").textContent = cw.length ? String(cw.length) : "";
+        $("cntFav").textContent = fav.length ? String(fav.length) : "";
+        $("cntWl").textContent = wl.length ? String(wl.length) : "";
+        syncNavActive();
       }
 
       function renderContinueView() {
@@ -1514,20 +2241,63 @@
         });
       }
 
-      function setActiveTab(tab) {
-        activeTab = tab || "discover";
-        updateHome();
+      function selectCategory(cat) {
+        var next = cat || "home";
+        setSidebarOpen(false);
+        if (view !== "search") show("search");
+        if ($("q").value.trim()) {
+          $("q").value = "";
+          lastSearchQuery = "";
+          lastSearchMetas = null;
+          searchSeq++;
+          setSearching(false);
+          $("results").innerHTML = "";
+          setStatus("");
+        }
+        activeTab = next;
+        var cfg = CATEGORIES[next];
+        if (cfg) {
+          filters.mediaType = "all";
+          filters.releaseStatus = cfg.defaultStatus;
+          filters.sort = cfg.defaultSort;
+          filters.year = "";
+          filters.genre = [];
+          populateGenreFilter(tmdbGenres ? tmdbGenres.names : CINEMETA_GENRES);
+          syncFilterControls();
+          updateHome();
+          renderDiscover();
+        } else {
+          updateHome();
+        }
       }
 
-      // Show search results when searching, otherwise show active tab.
+      function resetCurrentCategoryFilters() {
+        var cfg = CATEGORIES[activeTab] || CATEGORIES.home;
+        filters.mediaType = "all";
+        filters.releaseStatus = cfg.defaultStatus;
+        filters.sort = cfg.defaultSort;
+        filters.year = "";
+        filters.genre = [];
+        populateGenreFilter(tmdbGenres ? tmdbGenres.names : CINEMETA_GENRES);
+        onFilterChanged();
+      }
+
+      function setActiveTab(tab) {
+        selectCategory(tab);
+      }
+
+      // Show search results when searching, otherwise show active category or library tab.
       function updateHome() {
         var searching = !!$("q").value.trim();
+        var isHome = !searching && activeTab === "home";
+        var isCat = !searching && isCategoryTab(activeTab) && activeTab !== "home";
         updateTabCounts();
-        $("navTabs").classList.toggle("hidden", searching);
+        syncFilterControls();
         $("results").classList.toggle("hidden", !searching);
-        $("filters").classList.toggle("hidden", searching || activeTab !== "discover");
-        $("discover").classList.toggle("hidden", searching || activeTab !== "discover");
-        $("nowPlaying").classList.toggle("hidden", searching || activeTab !== "discover" || !(nowPlaying && (nowPlaying.title || (nowPlaying.people && nowPlaying.people.length))));
+        $("filters").classList.toggle("hidden", !searching && !isCategoryTab(activeTab));
+        $("discover").classList.toggle("hidden", !isHome);
+        $("categoryView").classList.toggle("hidden", !isCat);
+        $("nowPlaying").classList.toggle("hidden", !isHome || !(nowPlaying && (nowPlaying.title || (nowPlaying.people && nowPlaying.people.length))));
         $("continueView").classList.toggle("hidden", searching || activeTab !== "continue");
         $("favoritesView").classList.toggle("hidden", searching || activeTab !== "favorites");
         $("watchLaterView").classList.toggle("hidden", searching || activeTab !== "watchLater");
@@ -1565,13 +2335,15 @@
       function setupDiscover() {
         if (!discoverRendered) {
           discoverRendered = true;
+          populateYearFilter();
           populateLangFilter();
           populateGenreFilter();
+          syncFilterControls();
           // When TMDB is on, swap the genre options for TMDB's own names (they
           // differ, e.g. "Science Fiction" vs Cinemeta's "Sci-Fi").
           if (tmdbOn()) loadTmdbGenres().then(function (m) { populateGenreFilter(m.names); }).catch(function (e) { dbg("tmdb genres: " + e.message, true); });
           renderDiscover();
-        } else if (!$("searchView").classList.contains("hidden") && !$("q").value.trim()) {
+        } else if (!$("searchView").classList.contains("hidden") && !$("q").value.trim() && activeTab === "home") {
           renderDiscover();
         }
         updateTmdbBox();
@@ -2523,6 +3295,7 @@
         downloads.forEach(function (d) { dlBySid[d.sid] = d; });
         var active = downloads.filter(function (d) { return d.status === "downloading" || d.status === "queued"; }).length;
         $("dlCount").textContent = active ? String(active) : "";
+        if ($("cntDlSide")) $("cntDlSide").textContent = active ? String(active) : "";
         $("dlOpen").title = active ? active + " downloading" : "Downloads";
         Array.prototype.forEach.call(document.querySelectorAll(".tile[data-sid]"), markTile);
         Array.prototype.forEach.call(document.querySelectorAll(".ep .dl[data-sid]"), markEpisode);
@@ -2650,11 +3423,62 @@
       $("go").addEventListener("click", doSearch);
       $("q").addEventListener("keydown", function (e) { if (e.key === "Enter") doSearch(); });
       $("q").addEventListener("input", function () {
-        if (!$("q").value.trim()) { searchSeq++; setSearching(false); $("results").innerHTML = ""; setStatus(""); updateHome(); }
+        if (!$("q").value.trim()) {
+          searchSeq++;
+          lastSearchQuery = "";
+          lastSearchMetas = null;
+          setSearching(false);
+          $("results").innerHTML = "";
+          setStatus("");
+          updateHome();
+        }
       });
-      Array.prototype.forEach.call(document.querySelectorAll("#navTabs .tab"), function (t) {
-        t.addEventListener("click", function () { setActiveTab(t.dataset.tab); });
+      $("menuToggle").addEventListener("click", function () {
+        setSidebarOpen(!$("sidebar").classList.contains("open"));
       });
+      $("sbBackdrop").addEventListener("click", function () { setSidebarOpen(false); });
+      Array.prototype.forEach.call(document.querySelectorAll("#sidebar .sb-item"), function (el) {
+        el.addEventListener("click", function () {
+          if (el.dataset.action === "downloads") { setSidebarOpen(false); openDownloads(); }
+          else if (el.dataset.cat) selectCategory(el.dataset.cat);
+        });
+      });
+      Array.prototype.forEach.call(document.querySelectorAll("#quickCats .chip"), function (el) {
+        el.addEventListener("click", function () {
+          if (el.dataset.cat) selectCategory(el.dataset.cat);
+        });
+      });
+      Array.prototype.forEach.call(document.querySelectorAll("#fTypeGroup .seg-btn"), function (b) {
+        b.addEventListener("click", function () {
+          filters.mediaType = b.dataset.mtype || "all";
+          onFilterChanged();
+        });
+      });
+      Array.prototype.forEach.call(document.querySelectorAll("#fStatusGroup .seg-btn"), function (b) {
+        b.addEventListener("click", function () {
+          var nextStatus = b.dataset.rstatus || "all";
+          filters.releaseStatus = nextStatus;
+          if (nextStatus === "upcoming" && filters.sort !== "soonest") filters.sort = "soonest";
+          else if (nextStatus === "released" && filters.sort === "soonest") filters.sort = "newest";
+          onFilterChanged();
+        });
+      });
+      $("fYear").addEventListener("change", function () {
+        filters.year = $("fYear").value || "";
+        var curYr = new Date().getFullYear();
+        if (filters.year && +filters.year > curYr && filters.releaseStatus === "released") {
+          filters.releaseStatus = "upcoming";
+          filters.sort = "soonest";
+        }
+        onFilterChanged();
+      });
+      $("fSort").addEventListener("change", function () {
+        filters.sort = $("fSort").value || "popular";
+        if (filters.sort === "soonest" && filters.releaseStatus !== "upcoming") filters.releaseStatus = "upcoming";
+        onFilterChanged();
+      });
+      $("resetFilters").addEventListener("click", resetCurrentCategoryFilters);
+      $("catLoadMore").addEventListener("click", loadMoreCategory);
       $("tmdbSave").addEventListener("click", function () {
         var v = $("tmdbKey").value.trim();
         CONFIG.tmdbApiKey = v;
@@ -2806,7 +3630,8 @@
           return;
         }
         if (e.key !== "Escape") return;
-        if (job) cancelJob();
+        if ($("sidebar").classList.contains("open")) setSidebarOpen(false);
+        else if (job) cancelJob();
         else if (view === "streams") $("streamsBack").click();
         else if (view === "downloads") $("dlBack").click();
         else if (view === "movie") $("movieBack").click();

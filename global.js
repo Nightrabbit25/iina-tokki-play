@@ -1022,7 +1022,7 @@ function openPanel() {
   });
 
   win.setProperty({ title: "Tokki Play", resizable: true });
-  win.setFrame(760, 720);
+  win.setFrame(940, 740);
   win.open();
 }
 
