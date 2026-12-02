@@ -23,37 +23,89 @@
   </head>
   <body>
     <div class="pref-section">
-      <label class="title">Debrid service</label>
-      <div class="quality" style="flex-wrap: wrap; row-gap: 6px;">
-        <label><input type="radio" name="debridProvider" value="realdebrid" data-pref-key /> Real-Debrid</label>
-        <label><input type="radio" name="debridProvider" value="torbox" data-pref-key /> TorBox</label>
-        <label><input type="radio" name="debridProvider" value="alldebrid" data-pref-key /> AllDebrid</label>
-        <label><input type="radio" name="debridProvider" value="premiumize" data-pref-key /> Premiumize</label>
-        <label><input type="radio" name="debridProvider" value="debridlink" data-pref-key /> Debrid-Link</label>
-        <label><input type="radio" name="debridProvider" value="offcloud" data-pref-key /> Offcloud</label>
-        <label><input type="radio" name="debridProvider" value="easydebrid" data-pref-key /> EasyDebrid</label>
-        <label><input type="radio" name="debridProvider" value="putio" data-pref-key /> Put.io</label>
-      </div>
+      <label class="title">TorBox API Token (Zero Direct P2P)</label>
+      <input type="text" data-pref-key="torboxApiKey" placeholder="Вставьте ваш TorBox API-ключ (torbox.app/settings)" />
       <p class="small secondary pref-help">
-        Which premium/debrid account to resolve streams through. All are proxied by
-        Torrentio, so instant playback depends on the torrent being cached on the
-        service you pick.
+        <b>Строго через TorBox:</b> весь медиатрафик (стриминг и загрузки) идёт исключительно через
+        <code>https://api.torbox.app</code> по HTTPS. Прямой P2P/BitTorrent и открытие
+        <code>magnet:</code>-ссылок в IINA полностью отключены. Получите ключ на
+        <code>torbox.app/settings</code>.
       </p>
     </div>
 
+    <h3>Индексаторы поиска</h3>
+
     <div class="pref-section">
-      <label class="title">Debrid API token</label>
-      <input type="text" data-pref-key="debridApiKey" placeholder="paste your token" />
+      <label class="title">Режим индексаторов</label>
+      <div class="quality" style="flex-wrap: wrap; row-gap: 6px;">
+        <label><input type="radio" name="indexerMode" value="torrentio" data-pref-key /> Torrentio</label>
+        <label><input type="radio" name="indexerMode" value="jacred" data-pref-key /> JacRed</label>
+        <label><input type="radio" name="indexerMode" value="prowlarr" data-pref-key /> Prowlarr</label>
+        <label><input type="radio" name="indexerMode" value="combined" data-pref-key /> Combined (Все)</label>
+      </div>
       <p class="small secondary pref-help">
-        The API key for the service selected above. Saved locally in IINA's
-        preferences (kept across restarts and reinstalls) and reused for every
-        lookup. Required — without it there are no playable links. Get yours from:
-        Real-Debrid <code>real-debrid.com/apitoken</code> ·
-        TorBox <code>torbox.app/settings</code> (API key section) ·
-        AllDebrid <code>alldebrid.com/apikeys</code> ·
-        Premiumize <code>premiumize.me/account</code> ·
-        Debrid-Link / Offcloud / EasyDebrid / Put.io — from each service's
-        account/API settings page.
+        Индексаторы отдают только метаданные раздач (<code>infoHash</code> / <code>magnet</code>),
+        которые затем проверяются и воспроизводятся исключительно через TorBox API.
+      </p>
+    </div>
+
+    <div class="pref-section grid2">
+      <div>
+        <label class="title">JacRed URL</label>
+        <input type="text" data-pref-key="jacredUrl" placeholder="http://127.0.0.1:9117 или https://jacred.xyz" />
+      </div>
+      <div>
+        <label class="title">JacRed API key <span class="small secondary">(optional)</span></label>
+        <input type="text" data-pref-key="jacredApiKey" placeholder="опционально" />
+      </div>
+    </div>
+
+    <div class="pref-section grid2">
+      <div>
+        <label class="title">Prowlarr URL</label>
+        <input type="text" data-pref-key="prowlarrUrl" placeholder="http://127.0.0.1:9696" />
+      </div>
+      <div>
+        <label class="title">Prowlarr API key</label>
+        <input type="text" data-pref-key="prowlarrApiKey" placeholder="X-Api-Key из Prowlarr" />
+      </div>
+    </div>
+
+    <div class="pref-section grid2">
+      <div>
+        <label class="title">Fallback Indexer URL <span class="small secondary">(generic)</span></label>
+        <input type="text" data-pref-key="indexerUrl" placeholder="используется если JacRed/Prowlarr URL пуст" />
+      </div>
+      <div>
+        <label class="title">Fallback Indexer API key</label>
+        <input type="text" data-pref-key="indexerApiKey" placeholder="опционально" />
+      </div>
+    </div>
+
+    <h3>Приоритет русской озвучки и фильтрация</h3>
+
+    <div class="pref-section grid2">
+      <div>
+        <label class="title">Целевой язык озвучки</label>
+        <input type="text" data-pref-key="preferredLang" placeholder="ru" />
+      </div>
+      <div>
+        <label class="title">Цепочка fallback</label>
+        <input type="text" data-pref-key="langFallbackChain" placeholder="ru,en,orig" />
+      </div>
+    </div>
+
+    <div class="pref-section">
+      <label class="title">Фильтрация релизов без русской озвучки</label>
+      <div class="quality" style="flex-wrap: wrap; row-gap: 6px;">
+        <label><input type="radio" name="streamFilterMode" value="ru_only_fallback" data-pref-key /> Только RU озвучка (показать остальные, если RU нет)</label>
+        <label><input type="radio" name="streamFilterMode" value="ru_only_strict" data-pref-key /> Строго только RU озвучка</label>
+        <label><input type="radio" name="streamFilterMode" value="all" data-pref-key /> Все с бейджами и сортировкой</label>
+      </div>
+      <p class="small secondary pref-help">
+        Релизы только с русскими субтитрами (<code>Rus Sub</code> / <code>Subtitles</code>) не считаются
+        русской озвучкой и всегда стоят ниже дубляжа и студийных озвучек (LostFilm, HDRezka,
+        Кубик в кубе, AniLibria, RHS и др.).
       </p>
     </div>
 
@@ -215,7 +267,19 @@
         <div>
           <label class="title">Remember where I stopped</label>
           <p class="small secondary pref-help">
-            Resume each episode or movie where you left off, and show it on Recently played.
+            Save exact season, episode, position, TorBox source, and selected audio studio.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="pref-section">
+      <div class="check">
+        <input type="checkbox" data-pref-key="autoResume" />
+        <div>
+          <label class="title">Автопродолжение при открытии тайтла с прогрессом</label>
+          <p class="small secondary pref-help">
+            При открытии тайтла из «Продолжить просмотр» сразу запрашивает свежую ссылку у TorBox для того же источника и перематывает на сохранённую секунду.
           </p>
         </div>
       </div>
@@ -244,7 +308,7 @@
         <div>
           <label class="title">Show info when paused</label>
           <p class="small secondary pref-help">
-            Pause a ContentPlay title or episode and, after a second, a panel slides in
+            Pause a Tokki Play title or episode and, after a second, a panel slides in
             with the summary, ratings, cast, director and a "More like this" row.
             Click a recommendation to open it in the sidebar.
           </p>
@@ -305,7 +369,7 @@
 
     <div class="pref-section">
       <label class="title">Download folder</label>
-      <input type="text" data-pref-key="downloadDir" placeholder="~/Movies/ContentPlay" />
+      <input type="text" data-pref-key="downloadDir" placeholder="~/Movies/TokkiPlay" />
       <p class="small secondary pref-help">
         Movies go in <code>Movies/Title (Year).mkv</code> and episodes in
         <code>TV/Show/Season 01/Show - S01E01 - Title.mkv</code> — the layout Plex, Jellyfin
@@ -365,11 +429,11 @@
       <div class="grid2">
         <div>
           <p class="small secondary pref-help">Open search</p>
-          <input type="text" data-pref-key="kbOpenPanel" placeholder="Ctrl+Alt+Meta+f" />
+          <input type="text" data-pref-key="kbOpenPanel" placeholder="Ctrl+Alt+Meta+t" />
         </div>
         <div>
           <p class="small secondary pref-help">Close search</p>
-          <input type="text" data-pref-key="kbClosePanel" placeholder="Ctrl+Alt+Meta+w" />
+          <input type="text" data-pref-key="kbClosePanel" placeholder="Ctrl+Alt+Meta+x" />
         </div>
       </div>
       <div style="margin-top: 8px;">
@@ -377,10 +441,10 @@
       </div>
       <div class="grid2" style="margin-top: 8px;">
         <div>
-          <input type="text" data-pref-key="kbSkip" placeholder="Ctrl+Alt+Meta+s" />
+          <input type="text" data-pref-key="kbSkip" placeholder="Ctrl+Shift+Meta+s" />
         </div>
         <div>
-          <input type="text" data-pref-key="kbCancel" placeholder="Ctrl+Alt+Meta+c" />
+          <input type="text" data-pref-key="kbCancel" placeholder="Ctrl+Shift+Meta+c" />
         </div>
       </div>
       <div class="grid2" style="margin-top: 8px;">
@@ -396,7 +460,7 @@
       <p class="small secondary pref-help">
         IINA format: <code>Ctrl</code>/<code>Alt</code>/<code>Shift</code>/<code>Meta</code>
         (⌘) joined with <code>+</code>. Leave blank for no shortcut. Switching streams is
-        normally done from <b>Plugins ▸ ContentPlay ▸ Streams</b> while playing, so the stream
+        normally done from <b>Plugins ▸ Tokki Play ▸ Streams</b> while playing, so the stream
         shortcuts are blank by default (they'd be easy to confuse with IINA's next/previous
         <i>episode</i>). Changes apply after IINA restarts. <code>Meta</code> is ⌘.
       </p>
@@ -420,8 +484,8 @@
       </p>
     </div>
     <p class="dedication">
-      Made with <span class="heart">♥</span> for Jordyn<br />
-      ☕ Buy me a coffee: <span class="sel">buymeacoffee.com/arnav12s</span>
+      <b>Tokki Play</b> by <b>Night Rabbit Lab</b><br />
+      Based on <code>ContentPlay</code> by Arnav (<span class="sel">github.com/Arnav12S/iina-contentplay</span>)
     </p>
   </body>
 </html>

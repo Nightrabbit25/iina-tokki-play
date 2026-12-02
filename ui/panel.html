@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ContentPlay</title>
+    <title>Tokki Play</title>
     <style>
       /* Follows the system (and therefore IINA's) appearance via
          prefers-color-scheme. Text colors meet WCAG AA (4.5:1) against the
@@ -178,6 +178,46 @@
       .dlrow .acts { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 3px; }
       button.mini { padding: 3px 9px; font-size: 11px; border-radius: 6px; }
 
+      /* Favorite / Watch Later / Stream Picker controls */
+      .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+      .tab { background: var(--panel); color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+      .tab:hover { background: var(--panel-hi); color: var(--text); }
+      .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .tab .cnt { font-size: 10.5px; opacity: .85; }
+      .tile .qacts { position: absolute; z-index: 60; top: 6px; right: 6px; display: flex; gap: 4px; opacity: 0; transition: opacity .12s; }
+      .tile:hover .qacts, .tile .qacts:focus-within, .tile .qacts.has-active { opacity: 1; }
+      .tile.has-rm .qacts { right: 32px; }
+      .tile .qbtn { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.72); color: #fff; font-size: 11px; line-height: 22px; text-align: center; cursor: pointer; }
+      .tile .qbtn:hover { background: var(--accent); }
+      .tile .qbtn.on { background: #d9822b; color: #fff; }
+      .tile .qbtn.on.wl { background: #2a6ddb; }
+      .tile .pick { position: absolute; z-index: 60; right: 36px; bottom: 6px; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.72); color: #fff; font-size: 12px; line-height: 26px; text-align: center; cursor: pointer; opacity: 0; transition: opacity .12s, background .12s; }
+      .tile:hover .pick, .tile .pick:focus-visible { opacity: 1; }
+      .tile .pick:hover { background: var(--accent); }
+      .tile .progbadge { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 46px); font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 5px; background: rgba(20,20,24,.84); color: #ffd79c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .cw-row { display: flex; gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
+      .cw-row img, .cw-row .noimg { width: 44px; height: 64px; object-fit: cover; border-radius: 6px; flex: none; background: var(--panel-hi); display: flex; align-items: center; justify-content: center; }
+      .cw-row .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+      .cw-row .nm { font-weight: 650; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .cw-row .sub { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .cw-row .acts { display: flex; gap: 6px; align-items: center; flex: none; }
+      .st-row { display: flex; flex-direction: column; gap: 6px; background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; cursor: pointer; transition: border-color .12s, background .12s; }
+      .st-row:hover { border-color: var(--accent); background: var(--panel-hi); }
+      .st-row .st-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+      .st-row .st-title { font-size: 12.5px; font-weight: 600; line-height: 1.35; word-break: break-word; }
+      .st-row .st-badges { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+      .sbadge { font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--badge); color: var(--badge-text); }
+      .sbadge.ru { background: #1d4d32; color: #b7f5cf; }
+      .sbadge.subonly { background: #4a3518; color: #ffd79c; }
+      .sbadge.tb-ok { background: #1f4e7a; color: #c7e5ff; }
+      .sbadge.tb-cloud { background: var(--panel-hi); color: var(--muted); border: 1px solid var(--border); }
+      @media (prefers-color-scheme: light) {
+        .sbadge.ru { background: #dcf5e6; color: #165b33; }
+        .sbadge.subonly { background: #fff1d6; color: #7a4a00; }
+        .sbadge.tb-ok { background: #ddeeff; color: #154a7a; }
+      }
+      .np-acts { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+
       /* Footer: status, progress and cancel. Errors can be expanded into a log. */
       #footer { position: fixed; left: 0; right: 0; bottom: 0; background: var(--footer); border-top: 1px solid var(--border); }
       #bar { height: 2px; background: var(--accent); width: 0; transition: width .2s; }
@@ -193,9 +233,8 @@
   </head>
   <body>
     <div id="debridwarn" class="warn hidden">
-      No <span id="debridName">debrid</span> key set. Choose your debrid service and
-      paste its key in <b>Settings ▸ Plugins ▸ ContentPlay</b>, then reopen this
-      window. Without it there are no playable streams.
+      Не задан <b>TorBox API Token</b>. Вставьте его в <b>Settings ▸ Plugins ▸ Tokki Play</b>,
+      затем переоткройте окно. Все потоки и загрузки идут строго через TorBox (Zero Direct P2P).
     </div>
 
     <div id="searchView">
@@ -203,6 +242,12 @@
         <input id="q" type="text" placeholder="Search movies &amp; shows, or paste an IMDb ID" autofocus />
         <button id="go">Search</button>
         <button id="dlOpen" class="ghost" title="Downloads">⬇<span class="n" id="dlCount"></span></button>
+      </div>
+      <div id="navTabs" class="tabs">
+        <button class="tab active" data-tab="discover">Обзор</button>
+        <button class="tab" data-tab="continue">Продолжить <span class="cnt" id="cntContinue"></span></button>
+        <button class="tab" data-tab="favorites">Избранное <span class="cnt" id="cntFav"></span></button>
+        <button class="tab" data-tab="watchLater">Смотреть позже <span class="cnt" id="cntWl"></span></button>
       </div>
       <div id="filters" class="filters">
         <div class="fgroup"><span class="fl">Language</span><div class="ms" id="fLang"></div></div>
@@ -218,6 +263,9 @@
       <div id="results" class="grid hidden"></div>
       <div id="nowPlaying" class="board hidden"></div>
       <div id="discover"></div>
+      <div id="continueView" class="list hidden"></div>
+      <div id="favoritesView" class="grid hidden"></div>
+      <div id="watchLaterView" class="grid hidden"></div>
     </div>
 
     <div id="seriesView" class="hidden">
@@ -233,12 +281,28 @@
         </div>
       </div>
       <div class="rowbtns">
+        <button id="resumeSeriesBtn" class="hidden">▶ Продолжить</button>
         <button id="playSeason">▶ Play Season 1</button>
         <button id="playAll" class="ghost">Play All Seasons</button>
         <button id="dlSeason" class="ghost" title="Download every aired episode of this season">⬇ Download Season 1</button>
+        <button id="seriesFavBtn" class="ghost">★ Избранное</button>
+        <button id="seriesWlBtn" class="ghost">🕒 Смотреть позже</button>
       </div>
       <div id="seasons" class="seasons"></div>
       <div id="episodes" class="list"></div>
+    </div>
+
+    <div id="streamsView" class="hidden">
+      <div class="back"><button class="ghost" id="streamsBack">‹ Back</button></div>
+      <h1 id="streamsTitle">Выбор потока (TorBox)</h1>
+      <div id="streamsNotice" class="warn hidden"></div>
+      <div class="dlbar">
+        <button class="ghost mini" id="stFilterRu">Только RU озвучка</button>
+        <button class="ghost mini" id="stFilterAll">Все потоки</button>
+        <button class="ghost mini" id="stRefresh">↻ Обновить</button>
+      </div>
+      <div id="streamsSummary" class="dlsum"></div>
+      <div id="streamsList" class="list"></div>
     </div>
 
     <div id="downloadsView" class="hidden">
@@ -255,8 +319,8 @@
     </div>
 
     <div class="dedication">
-      Made with <span class="heart">♥</span> for Jordyn
-      <button id="coffee" class="ghost coffee" title="buymeacoffee.com/arnav12s">☕ Buy me a coffee</button>
+      <b>Tokki Play</b> by <b>Night Rabbit Lab</b> · Based on ContentPlay by Arnav (Arnav12S)
+      <button id="coffee" class="ghost coffee" title="https://github.com/Arnav12S/iina-contentplay">Original: Arnav12S/iina-contentplay</button>
     </div>
 
     <div id="footer">
@@ -273,14 +337,19 @@
       // arrive from the plugin via the "state" message. These are only the
       // fallbacks used before that message lands.
       var CONFIG = {
-        debridProvider: "realdebrid",
-        debridName: "Real-Debrid",
-        debridKey: "",
+        torboxConfigured: false,
+        debridProvider: "torbox",
+        debridName: "TorBox",
+        indexerMode: "torrentio",
+        preferredLang: "ru",
+        langFallbackChain: "ru,en,orig",
+        streamFilterMode: "ru_only_fallback",
+        autoResume: true,
         torrentioOptions: "sort=qualitysize|qualityfilter=cam,scr,unknown",
-        preferredQuality: "720p",
-        understoodLangs: "en,hi,te",
-        audioPriority: "orig,te,en",
-        subtitleLangs: "en",
+        preferredQuality: "1080p",
+        understoodLangs: "ru,en",
+        audioPriority: "ru,en,orig",
+        subtitleLangs: "ru,en",
         discoverLang: "",
         tmdbApiKey: "",
         omdbApiKey: "",
@@ -292,29 +361,46 @@
         cinemetaUrl: "https://v3-cinemeta.strem.io",
         torrentioUrl: "https://torrentio.strem.fun"
       };
-      // Debrid services Torrentio can resolve through. `key` is the Torrentio
-      // config option (`<key>=<token>`); `short` is the code Torrentio stamps on
-      // a cached stream's name, e.g. `[RD+]` / `[TB+]`, used to spot instantly
-      // playable streams. Must mirror the list in global.js.
-      var DEBRID = {
-        realdebrid: { name: "Real-Debrid", short: "RD" },
-        torbox: { name: "TorBox", short: "TB" },
-        alldebrid: { name: "AllDebrid", short: "AD" },
-        premiumize: { name: "Premiumize", short: "PM" },
-        debridlink: { name: "Debrid-Link", short: "DL" },
-        offcloud: { name: "Offcloud", short: "OC" },
-        easydebrid: { name: "EasyDebrid", short: "ED" },
-        putio: { name: "Put.io", short: "Putio" }
-      };
-      function debrid() { return DEBRID[CONFIG.debridProvider] || DEBRID.realdebrid; }
+      var APP_STATE = { favorites: [], watchLater: [], continueWatching: [], progressByMedia: {} };
+      var activeTab = "discover"; // "discover" | "continue" | "favorites" | "watchLater"
       function CINEMETA() { return (CONFIG.cinemetaUrl || "").replace(/\/+$/, ""); }
-      function TORRENTIO() { return (CONFIG.torrentioUrl || "").replace(/\/+$/, ""); }
       function csv(s) { return String(s || "").split(",").map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean); }
       var current = { id: null, name: "", poster: "", releaseInfo: "", seasons: [], activeSeason: null };
       var recent = [];
       var job = null;          // in-flight resolve: { cancelled }
       var searchSeq = 0;       // ignores responses from superseded searches
       var logLines = [];
+
+      function fmtClock(sec) {
+        var s = Math.max(0, Math.floor(Number(sec) || 0));
+        var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), rem = s % 60;
+        if (h > 0) return h + ":" + String(m).padStart(2, "0") + ":" + String(rem).padStart(2, "0");
+        return m + ":" + String(rem).padStart(2, "0");
+      }
+      function isFav(id) { return !!(id && APP_STATE.favorites.some(function (x) { return x.mediaId === id; })); }
+      function isWl(id) { return !!(id && APP_STATE.watchLater.some(function (x) { return x.mediaId === id; })); }
+      function getMediaProg(id) { return (id && APP_STATE.progressByMedia && APP_STATE.progressByMedia[id]) || null; }
+      function toListPayload(m) {
+        return {
+          mediaId: m.id || m.mediaId,
+          tmdbId: m.tmdbId || null,
+          type: m.type === "movie" ? "movie" : m.type === "anime" ? "anime" : "series",
+          title: m.name || m.title || m.id || m.mediaId,
+          poster: m.poster || "",
+          year: m.releaseInfo || m.year || "",
+          genres: (m.genres || []).slice(0, 4),
+        };
+      }
+      function toggleFavorite(m) {
+        var item = toListPayload(m);
+        if (!item.mediaId) return;
+        whenBridge(function (b) { b.postMessage("toggleFavorite", { item: item }); });
+      }
+      function toggleWatchLater(m) {
+        var item = toListPayload(m);
+        if (!item.mediaId) return;
+        whenBridge(function (b) { b.postMessage("toggleWatchLater", { item: item }); });
+      }
 
       var $ = function (id) { return document.getElementById(id); };
       function dbg(m, e) {
@@ -336,6 +422,7 @@
         if (v !== view) { prevView = view; view = v; }
         $("searchView").classList.toggle("hidden", v !== "search");
         $("seriesView").classList.toggle("hidden", v !== "series");
+        $("streamsView").classList.toggle("hidden", v !== "streams");
         $("downloadsView").classList.toggle("hidden", v !== "downloads");
         window.scrollTo(0, 0);
       }
@@ -386,19 +473,34 @@
       function renderNowPlaying() {
         var box = $("nowPlaying");
         box.innerHTML = "";
-        if (nowPlaying && nowPlaying.people && nowPlaying.people.length) {
-          var h = document.createElement("h2"); h.textContent = "Cast & crew";
+        if (nowPlaying && (nowPlaying.title || (nowPlaying.people && nowPlaying.people.length))) {
+          var h = document.createElement("h2"); h.textContent = "Сейчас играет";
           var sub = document.createElement("div"); sub.className = "np-sub";
-          sub.textContent = nowPlaying.title + (nowPlaying.episode ? " · " + nowPlaying.episode : "");
-          var chips = document.createElement("div"); chips.className = "people";
+          sub.textContent = (nowPlaying.title || "") + (nowPlaying.episode ? " · " + nowPlaying.episode : "");
           box.appendChild(h); box.appendChild(sub);
+          if (nowPlaying.id) {
+            var acts = document.createElement("div"); acts.className = "np-acts";
+            var fb = document.createElement("button");
+            fb.type = "button"; fb.className = "mini " + (isFav(nowPlaying.id) ? "" : "ghost");
+            fb.textContent = isFav(nowPlaying.id) ? "★ В избранном" : "☆ В избранное";
+            fb.addEventListener("click", function () { toggleFavorite(nowPlaying); });
+            var wb = document.createElement("button");
+            wb.type = "button"; wb.className = "mini " + (isWl(nowPlaying.id) ? "" : "ghost");
+            wb.textContent = isWl(nowPlaying.id) ? "🕒 В списке" : "🕒 Смотреть позже";
+            wb.addEventListener("click", function () { toggleWatchLater(nowPlaying); });
+            acts.appendChild(fb); acts.appendChild(wb);
+            box.appendChild(acts);
+          }
           if (nowPlaying.genres && nowPlaying.genres.length) {
             var gs = document.createElement("div"); gs.className = "genres";
             gs.innerHTML = nowPlaying.genres.map(function (g) { return '<span class="genre">' + escapeHtml(g) + "</span>"; }).join("");
             box.appendChild(gs);
           }
-          box.appendChild(chips);
-          peopleChips(chips, nowPlaying.people);
+          if (nowPlaying.people && nowPlaying.people.length) {
+            var chips = document.createElement("div"); chips.className = "people";
+            box.appendChild(chips);
+            peopleChips(chips, nowPlaying.people);
+          }
         }
         updateHome();
       }
@@ -666,8 +768,16 @@
       }
 
       function openMeta(m) {
-        if (m.type === "movie") playMovie(m);
-        else loadMeta(m.id);
+        var prog = m && m.id ? getMediaProg(m.id) : null;
+        if (m.type === "movie") {
+          if (prog && !prog.completed && prog.positionSec > 5 && CONFIG.autoResume) {
+            resumeMediaViaTorBox(m.id, m);
+          } else {
+            playMovie(m);
+          }
+        } else {
+          loadMeta(m.id);
+        }
       }
 
       // ---- hover cards ------------------------------------------------------
@@ -844,20 +954,62 @@
       // so Discover, Search and Recently-played all reuse the exact same play flow.
       function posterTile(m, removable) {
         var isMovie = m.type === "movie";
-        var tile = document.createElement("div"); tile.className = "tile";
+        var tile = document.createElement("div");
+        tile.className = "tile" + (removable ? " has-rm" : "");
         if (isMovie && m.id) tile.dataset.sid = m.id;
         tile.title = isMovie ? "Play movie" : "Show episodes";
         var poster = m.poster
           ? '<img src="' + escapeHtml(m.poster) + '" alt="" loading="lazy" />'
           : '<div class="ph" aria-hidden="true">' + (isMovie ? "🎬" : "📺") + "</div>";
+        var favOn = m.id && isFav(m.id);
+        var wlOn = m.id && isWl(m.id);
+        var prog = m.id ? getMediaProg(m.id) : null;
+        var progText = "";
+        if (prog) {
+          if (prog.completed) progText = "Просмотрено";
+          else if (prog.positionSec > 0 || prog.season != null) {
+            progText = (prog.season != null ? "S" + prog.season + "E" + prog.episode + " · " : "") + fmtClock(prog.positionSec);
+          }
+        } else if (m.resume) {
+          progText = m.resume;
+        }
         tile.innerHTML =
           '<div class="poster"><span class="tag">' + (isMovie ? "MOVIE" : "SERIES") + "</span>" + poster +
-          (removable ? '<button class="rm" type="button" title="Remove from Recently played" aria-label="Remove ' + escapeHtml(m.name) + ' from Recently played">✕</button>' : "") +
-          (isMovie ? '<span class="dls"></span><button class="dl" type="button" title="Download" aria-label="Download ' + escapeHtml(m.name) + '">⬇</button>' : "") + "</div>" +
+          '<div class="qacts' + (favOn || wlOn ? " has-active" : "") + '">' +
+            '<button class="qbtn fav' + (favOn ? " on" : "") + '" type="button" title="Избранное">★</button>' +
+            '<button class="qbtn wl' + (wlOn ? " on" : "") + '" type="button" title="Смотреть позже">🕒</button>' +
+          "</div>" +
+          (removable ? '<button class="rm" type="button" title="Удалить" aria-label="Remove ' + escapeHtml(m.name) + '">✕</button>' : "") +
+          (progText ? '<span class="progbadge">' + escapeHtml(progText) + "</span>" : "") +
+          (isMovie ? '<span class="dls"></span><button class="pick" type="button" title="Выбрать поток в TorBox">⚡</button><button class="dl" type="button" title="Download" aria-label="Download ' + escapeHtml(m.name) + '">⬇</button>' : "") + "</div>" +
           '<div class="t">' + escapeHtml(m.name) + "</div>" +
           '<div class="y">' + escapeHtml([m.releaseInfo, (m.genres || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ")) + "</div>";
         tile.addEventListener("click", function () { pickMeta(m); });
+
+        var favBtn = tile.querySelector(".qbtn.fav");
+        var wlBtn = tile.querySelector(".qbtn.wl");
+        [favBtn, wlBtn].forEach(function (btn) {
+          btn.addEventListener("mouseenter", function (e) { e.stopPropagation(); hcHide(); });
+        });
+        favBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          withImdb(m, function () { toggleFavorite(m); });
+        });
+        wlBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          withImdb(m, function () { toggleWatchLater(m); });
+        });
+
         if (isMovie) {
+          var pickBtn = tile.querySelector(".pick");
+          pickBtn.addEventListener("mouseenter", function (e) { e.stopPropagation(); hcHide(); });
+          pickBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            withImdb(m, function () {
+              var ent = movieEntry(m);
+              openStreamsPicker(ent, [ent], movieRecent(m), ent.label || m.name, 0);
+            });
+          });
           var dlb = tile.querySelector(".dl");
           dlb.addEventListener("mouseenter", function (e) { e.stopPropagation(); hcHide(); });
           dlb.addEventListener("click", function (e) {
@@ -873,7 +1025,8 @@
           rm.addEventListener("mouseenter", function (e) { e.stopPropagation(); hcHide(); });
           rm.addEventListener("click", function (e) {
             e.stopPropagation();
-            removeRecent(m.id, tile);
+            if (typeof removable === "function") removable(m, tile);
+            else removeRecent(m.id, tile);
           });
         }
         attachHover(tile, function (update) { return titleVm(m, update); });
@@ -1183,7 +1336,7 @@
       function updateLangHint() {
         var h = $("langHint");
         if (filters.lang.length && !tmdbOn()) {
-          h.textContent = "Language filtering needs a TMDB key (Settings ▸ Plugins ▸ ContentPlay).";
+          h.textContent = "Language filtering needs a TMDB key (Settings ▸ Plugins ▸ Tokki Play).";
           h.classList.remove("hidden");
         } else h.classList.add("hidden");
       }
@@ -1209,13 +1362,111 @@
         });
       }
 
-      // Show Discover when the search box is empty, results when it isn't.
+      function updateTabCounts() {
+        var cw = APP_STATE.continueWatching || [];
+        var fav = APP_STATE.favorites || [];
+        var wl = APP_STATE.watchLater || [];
+        $("cntContinue").textContent = cw.length ? "(" + cw.length + ")" : "";
+        $("cntFav").textContent = fav.length ? "(" + fav.length + ")" : "";
+        $("cntWl").textContent = wl.length ? "(" + wl.length + ")" : "";
+        Array.prototype.forEach.call(document.querySelectorAll("#navTabs .tab"), function (t) {
+          t.classList.toggle("active", t.dataset.tab === activeTab);
+        });
+      }
+
+      function renderContinueView() {
+        var box = $("continueView");
+        box.innerHTML = "";
+        var items = APP_STATE.continueWatching || [];
+        if (!items.length) {
+          box.innerHTML = '<div class="empty">Нет незавершённых просмотров.<br>Начните смотреть фильм или сериал — прогресс и источник TorBox сохранятся здесь.</div>';
+          return;
+        }
+        items.forEach(function (p) {
+          var row = document.createElement("div");
+          row.className = "cw-row";
+          var isSeries = p.type !== "movie" && p.season != null && p.episode != null;
+          var epLabel = isSeries ? ("S" + p.season + "E" + pad2(p.episode) + (p.episodeTitle ? " · " + p.episodeTitle : "")) : "Фильм";
+          var posLabel = fmtClock(p.positionSec) + (p.durationSec > 0 ? " / " + fmtClock(p.durationSec) : "");
+          var srcBits = [];
+          if (p.preferredAudioTitle) srcBits.push("🎙 " + p.preferredAudioTitle);
+          else if (p.preferredAudioLang) srcBits.push("🎙 " + p.preferredAudioLang.toUpperCase());
+          if (p.source && p.source.sourceIndexer) srcBits.push("TorBox · " + p.source.sourceIndexer);
+          if (p.source && p.source.streamTitle) srcBits.push(Array.from(p.source.streamTitle).slice(0, 48).join(""));
+
+          row.innerHTML =
+            (p.poster ? '<img src="' + escapeHtml(p.poster) + '" alt="" loading="lazy" />' : '<div class="noimg">🎬</div>') +
+            '<div class="info">' +
+              '<div class="nm">' + escapeHtml(p.title || p.mediaId) + (p.year ? " (" + escapeHtml(p.year) + ")" : "") + "</div>" +
+              '<div class="sub">' + escapeHtml(epLabel + " · " + posLabel) + "</div>" +
+              (srcBits.length ? '<div class="sub">' + escapeHtml(srcBits.join(" · ")) + "</div>" : "") +
+            "</div>" +
+            '<div class="acts">' +
+              '<button class="mini resume-go" type="button">▶ Продолжить</button>' +
+              '<button class="mini ghost open-card" type="button" title="Открыть">⋮</button>' +
+              '<button class="mini ghost rm-prog" type="button" title="Удалить из продолжения">✕</button>' +
+            "</div>";
+
+          row.querySelector(".resume-go").addEventListener("click", function () {
+            resumeMediaViaTorBox(p.mediaId, { id: p.mediaId, type: p.type, name: p.title, poster: p.poster, releaseInfo: p.year });
+          });
+          row.querySelector(".open-card").addEventListener("click", function () {
+            openMeta({ id: p.mediaId, type: p.type === "movie" ? "movie" : "series", name: p.title, poster: p.poster, releaseInfo: p.year });
+          });
+          row.querySelector(".rm-prog").addEventListener("click", function () {
+            whenBridge(function (b) { b.postMessage("removeProgress", { mediaId: p.mediaId }); });
+          });
+          box.appendChild(row);
+        });
+      }
+
+      function renderListTab(box, items, emptyHtml, kind) {
+        box.innerHTML = "";
+        if (!items || !items.length) {
+          box.innerHTML = '<div class="empty">' + emptyHtml + "</div>";
+          return;
+        }
+        var metas = items.map(function (x) {
+          return {
+            id: x.mediaId,
+            tmdbId: x.tmdbId || null,
+            type: x.type === "movie" ? "movie" : "series",
+            name: x.title || x.mediaId,
+            poster: x.poster || "",
+            releaseInfo: x.year || "",
+            genres: x.genres || [],
+          };
+        });
+        metas.forEach(function (m) {
+          box.appendChild(posterTile(m, function () {
+            if (kind === "favorites") toggleFavorite(m);
+            else toggleWatchLater(m);
+          }));
+        });
+      }
+
+      function setActiveTab(tab) {
+        activeTab = tab || "discover";
+        updateHome();
+      }
+
+      // Show search results when searching, otherwise show active tab.
       function updateHome() {
         var searching = !!$("q").value.trim();
+        updateTabCounts();
+        $("navTabs").classList.toggle("hidden", searching);
         $("results").classList.toggle("hidden", !searching);
-        $("discover").classList.toggle("hidden", searching);
-        $("nowPlaying").classList.toggle("hidden", searching || !(nowPlaying && nowPlaying.people && nowPlaying.people.length));
-        $("filters").classList.toggle("hidden", searching);
+        $("filters").classList.toggle("hidden", searching || activeTab !== "discover");
+        $("discover").classList.toggle("hidden", searching || activeTab !== "discover");
+        $("nowPlaying").classList.toggle("hidden", searching || activeTab !== "discover" || !(nowPlaying && (nowPlaying.title || (nowPlaying.people && nowPlaying.people.length))));
+        $("continueView").classList.toggle("hidden", searching || activeTab !== "continue");
+        $("favoritesView").classList.toggle("hidden", searching || activeTab !== "favorites");
+        $("watchLaterView").classList.toggle("hidden", searching || activeTab !== "watchLater");
+        if (!searching) {
+          if (activeTab === "continue") renderContinueView();
+          else if (activeTab === "favorites") renderListTab($("favoritesView"), APP_STATE.favorites, "Список «Избранное» пуст.<br>Нажмите ★ на карточке фильма или сериала.", "favorites");
+          else if (activeTab === "watchLater") renderListTab($("watchLaterView"), APP_STATE.watchLater, "Список «Смотреть позже» пуст.<br>Нажмите 🕒 на карточке фильма или сериала.", "watchLater");
+        }
       }
 
       // Called whenever config state arrives. First time: populate the filters
@@ -1348,7 +1599,14 @@
             var b = document.createElement("button"); b.className = "play"; b.textContent = "▶";
             b.title = "Play from here (rest of season queued)";
             b.addEventListener("click", function () { playFromHere(v.episode); });
-            btns.appendChild(d); btns.appendChild(b);
+            var pk = document.createElement("button"); pk.className = "play ghost"; pk.textContent = "⚡";
+            pk.title = "Выбрать поток в TorBox для этой серии";
+            pk.addEventListener("click", function () {
+              var entries = season.episodes.filter(function (x) { return x.aired && x.episode >= v.episode; })
+                .map(function (x) { return episodeEntry(season.season, x); });
+              openStreamsPicker(episodeEntry(season.season, v), entries, seriesRecent(), current.name + " S" + season.season + "E" + pad2(v.episode), 0);
+            });
+            btns.appendChild(pk); btns.appendChild(d); btns.appendChild(b);
             row.appendChild(btns);
           } else {
             var a = document.createElement("span"); a.className = "airs";
@@ -1365,380 +1623,329 @@
         var season = activeSeason();
         var seasonAired = !!(season && season.episodes.some(function (v) { return v.aired; }));
         var anyAired = current.seasons.some(function (s) { return s.episodes.some(function (v) { return v.aired; }); });
+        var prog = current.id ? getMediaProg(current.id) : null;
+        var resBtn = $("resumeSeriesBtn");
+        if (prog && !prog.completed && prog.season != null && prog.episode != null) {
+          resBtn.classList.remove("hidden");
+          resBtn.textContent = "▶ Продолжить S" + prog.season + "E" + pad2(prog.episode) + " · " + fmtClock(prog.positionSec);
+          resBtn.title = [prog.preferredAudioTitle ? "Озвучка: " + prog.preferredAudioTitle : "", prog.source && prog.source.streamTitle ? prog.source.streamTitle : ""].filter(Boolean).join(" · ");
+          resBtn.disabled = !!job;
+        } else {
+          resBtn.classList.add("hidden");
+        }
         $("playSeason").textContent = "▶ Play Season " + (current.activeSeason || "");
         $("playSeason").disabled = !!job || !seasonAired;
         $("playAll").disabled = !!job || !anyAired;
         $("dlSeason").textContent = "⬇ Download Season " + (current.activeSeason || "");
         $("dlSeason").disabled = !!job || !seasonAired;
+        if (current.id) {
+          $("seriesFavBtn").textContent = isFav(current.id) ? "★ В избранном" : "☆ Избранное";
+          $("seriesWlBtn").textContent = isWl(current.id) ? "🕒 В списке" : "🕒 Смотреть позже";
+        }
       }
 
-      // ---- audio / subtitle language ----
-      // Hybrid model (configurable in Settings):
-      //   * understoodLangs — the languages you understand (e.g. en,hi,te)
-      //   * audioPriority   — an ordered preference list of language codes, with
-      //                       the special token `orig` for the title's original
-      //                       language. `orig` only counts when the detected
-      //                       original is one of understoodLangs; otherwise it is
-      //                       skipped and the next token (a dub) wins.
-      // Example: understood en,hi,te + priority orig,te,en means "original if I
-      // understand it, else a Telugu dub, else an English dub". Subtitles come
-      // from subtitleLangs (default English).
-      // Cinemeta only has a country, so the original language comes from
-      // Wikidata (P364) by IMDb id.
-      //
-      // Each entry: key (ISO 639-1), codes (mpv alang values), re (name match),
-      // flags (the regional-indicator emoji Torrentio appends). Unknown codes
-      // fall back to a self-named entry.
-      var LANG_DB = {
-        en: { name: "English", codes: ["eng", "en"], re: /\b(english|eng)\b/i, flags: ["🇬🇧", "🇺🇸"] },
-        hi: { name: "Hindi", codes: ["hin", "hi"], re: /\b(hindi|hin)\b/i, flags: ["🇮🇳"] },
-        te: { name: "Telugu", codes: ["tel", "te"], re: /\b(telugu|tel)\b/i, flags: ["🇮🇳"] },
-        ta: { name: "Tamil", codes: ["tam", "ta"], re: /\b(tamil|tam)\b/i, flags: ["🇮🇳"] },
-        ml: { name: "Malayalam", codes: ["mal", "ml"], re: /\b(malayalam|mal)\b/i, flags: ["🇮🇳"] },
-        kn: { name: "Kannada", codes: ["kan", "kn"], re: /\b(kannada|kan)\b/i, flags: ["🇮🇳"] },
-        bn: { name: "Bengali", codes: ["ben", "bn"], re: /\b(bengali|ben)\b/i, flags: ["🇮🇳", "🇧🇩"] },
-        mr: { name: "Marathi", codes: ["mar", "mr"], re: /\b(marathi|mar)\b/i, flags: ["🇮🇳"] },
-        ja: { name: "Japanese", codes: ["jpn", "ja"], re: /\b(japanese|jpn)\b/i, flags: ["🇯🇵"] },
-        ko: { name: "Korean", codes: ["kor", "ko"], re: /\b(korean|kor)\b/i, flags: ["🇰🇷"] },
-        zh: { name: "Chinese", codes: ["zho", "chi", "zh"], re: /\b(chinese|mandarin|cantonese|zho)\b/i, flags: ["🇨🇳", "🇹🇼", "🇭🇰"] },
-        es: { name: "Spanish", codes: ["spa", "es"], re: /\b(spanish|espa[nñ]ol|castellano|latino|spa)\b/i, flags: ["🇪🇸", "🇲🇽", "🇦🇷"] },
-        fr: { name: "French", codes: ["fra", "fre", "fr"], re: /\b(french|fran[cç]ais|vff|vfq|truefrench|fra)\b/i, flags: ["🇫🇷"] },
-        de: { name: "German", codes: ["deu", "ger", "de"], re: /\b(german|deutsch|ger)\b/i, flags: ["🇩🇪"] },
-        it: { name: "Italian", codes: ["ita", "it"], re: /\b(italian|italiano|ita)\b/i, flags: ["🇮🇹"] },
-        pt: { name: "Portuguese", codes: ["por", "pt"], re: /\b(portuguese|portugu[eê]s|dublado|por)\b/i, flags: ["🇧🇷", "🇵🇹"] },
-        ru: { name: "Russian", codes: ["rus", "ru"], re: /\b(russian|русск|rus)\b/i, flags: ["🇷🇺"] }
-      };
-      function langEntry(key) {
-        if (LANG_DB[key]) return LANG_DB[key];
-        var k = String(key || "").toLowerCase();
-        return { name: key, codes: [k], re: new RegExp("\\b" + k.replace(/[^\w]/g, "") + "\\b", "i"), flags: [] };
-      }
-      var langCache = {};
-
-      // -> [{ key, codes }] where key is the ISO 639-1 code (639-2 if there isn't one)
-      function originalLanguages(imdbId) {
-        var q = 'SELECT ?lang ?c1 ?c2 WHERE { ?f wdt:P345 "' + imdbId + '"; wdt:P364 ?lang. ' +
-                "OPTIONAL { ?lang wdt:P218 ?c1 } OPTIONAL { ?lang wdt:P219 ?c2 } }";
-        var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 6000);
-        return fetch("https://query.wikidata.org/sparql?format=json&query=" + encodeURIComponent(q), { signal: ctl.signal })
-          .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-          .then(function (d) {
-            clearTimeout(t);
-            var byLang = {};
-            d.results.bindings.forEach(function (b) {
-              var l = (byLang[b.lang.value] = byLang[b.lang.value] || []);
-              [b.c1, b.c2].forEach(function (c) { if (c && l.indexOf(c.value) < 0) l.push(c.value); });
-            });
-            return Object.keys(byLang).map(function (k) { var codes = byLang[k]; return { key: codes[0], codes: codes }; })
-              .filter(function (l) { return l.key; });
-          });
-      }
-
-      // Without Wikidata, guess from Cinemeta's country. A single Indian country
-      // with no language maps to Hindi as a best-effort original.
-      function langsFromCountry(type, imdbId) {
-        return getJSON(CINEMETA() + "/meta/" + type + "/" + imdbId + ".json").then(function (d) {
-          var c = ((d && d.meta && d.meta.country) || "").split(",")[0].trim();
-          return c === "India" ? [{ key: "hi", codes: ["hin", "hi"] }] : [];
-        }).catch(function () { return []; });
-      }
-
-      // -> { wanted, alang, slang, why } for the whole playlist, where `wanted`
-      // is an ordered list of language entries (best first) used to score the
-      // audio of each stream.
-      function langPlan(type, imdbId) {
-        if (langCache[imdbId]) return Promise.resolve(langCache[imdbId]);
-        return originalLanguages(imdbId).then(function (l) { return l.length ? l : langsFromCountry(type, imdbId); }, function (e) {
-          dbg("language lookup failed: " + e.message, true);
-          return langsFromCountry(type, imdbId);
-        }).then(function (langs) {
-          var understood = csv(CONFIG.understoodLangs);
-          var priority = csv(CONFIG.audioPriority);
-          if (!priority.length) priority = ["orig", "en"];
-          var origKeys = langs.map(function (l) { return l.key; });
-
-          var wanted = [], seen = {};
-          function push(key, codes) {
-            if (!key || seen[key]) return;
-            seen[key] = true;
-            var e = langEntry(key);
-            wanted.push({ key: key, name: e.name, re: e.re, flags: e.flags, codes: (codes && codes.length ? codes : e.codes) });
-          }
-          priority.forEach(function (tok) {
-            if (tok === "orig") {
-              langs.forEach(function (l) { if (understood.indexOf(l.key) >= 0) push(l.key, l.codes); });
-            } else {
-              push(tok);
-            }
-          });
-          // Fall back to the original audio even when it is not understood, so a
-          // stream always has something to match on and alang covers it.
-          langs.forEach(function (l) { push(l.key, l.codes); });
-          if (!wanted.length) push("en");
-
-          var alang = [];
-          wanted.forEach(function (w) { w.codes.forEach(function (c) { if (alang.indexOf(c) < 0) alang.push(c); }); });
-          var slang = [];
-          csv(CONFIG.subtitleLangs).forEach(function (k) {
-            langEntry(k).codes.forEach(function (c) { if (slang.indexOf(c) < 0) slang.push(c); });
-          });
-          if (!slang.length) slang = ["eng", "en"];
-
-          var target = wanted[0];
-          var plan = {
-            wanted: wanted, alang: alang.join(","), slang: slang.join(","),
-            audio: target.key,
-            why: (origKeys.length ? origKeys.join("/") : "unknown") + " → " +
-                 wanted.map(function (w) { return w.name; }).join(" > ")
+      // ---- TorBox-only RPC & Stream Picker (Zero Direct P2P) ----
+      var rpcWait = {};
+      function bridgeCall(msgName, payload) {
+        var reqId = "r-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+        return new Promise(function (resolve, reject) {
+          var timer = setTimeout(function () {
+            delete rpcWait[reqId];
+            reject(new Error("Таймаут ожидания ответа от IINA"));
+          }, 45000);
+          rpcWait[reqId] = function (res) {
+            clearTimeout(timer);
+            resolve(res);
           };
-          langCache[imdbId] = plan;
-          return plan;
+          whenBridge(function (b) {
+            b.postMessage(msgName, Object.assign({ reqId: reqId }, payload || {}));
+          });
+        });
+      }
+      function resolveRpc(d) {
+        if (d && d.reqId && rpcWait[d.reqId]) {
+          var cb = rpcWait[d.reqId];
+          delete rpcWait[d.reqId];
+          cb(d);
+        }
+      }
+
+      function entrySid(e) { return e.type === "movie" ? e.id : e.id + ":" + e.season + ":" + e.episode; }
+
+      var pickerCtx = null; // { targetEntry, entries, recentItem, playlistName, resumePositionSec, returnView, filterRuOnly, allStreams, streams, notice, cloudCandidate }
+
+      function renderStreamsList() {
+        if (!pickerCtx) return;
+        var noticeEl = $("streamsNotice");
+        if (pickerCtx.notice) {
+          noticeEl.textContent = pickerCtx.notice;
+          noticeEl.classList.remove("hidden");
+        } else {
+          noticeEl.classList.add("hidden");
+        }
+
+        $("stFilterRu").classList.toggle("ghost", !pickerCtx.filterRuOnly);
+        $("stFilterAll").classList.toggle("ghost", !!pickerCtx.filterRuOnly);
+
+        var sourceList = pickerCtx.filterRuOnly
+          ? (pickerCtx.allStreams || []).filter(function (s) { return s.isRussianAudio; })
+          : (pickerCtx.allStreams || []);
+
+        var sumBits = [];
+        sumBits.push("Найдено: " + (pickerCtx.allStreams || []).length);
+        sumBits.push("С русской озвучкой: " + (pickerCtx.ruCount || 0));
+        if (pickerCtx.resumePositionSec > 0) sumBits.push("Возобновление с " + fmtClock(pickerCtx.resumePositionSec));
+        $("streamsSummary").textContent = sumBits.join(" · ");
+
+        var box = $("streamsList");
+        box.innerHTML = "";
+        if (pickerCtx.loading) {
+          box.innerHTML = '<div class="empty">Поиск раздач и проверка кэша TorBox…</div>';
+          return;
+        }
+        if (!sourceList.length) {
+          box.innerHTML = '<div class="empty">Подходящих раздач не найдено.' +
+            (pickerCtx.filterRuOnly && (pickerCtx.allStreams || []).length ? '<br>Нажмите «Все потоки», чтобы показать оригинальные/субтитры.' : "") +
+            "</div>";
+          return;
+        }
+
+        sourceList.forEach(function (c) {
+          var row = document.createElement("div");
+          row.className = "st-row";
+          var badgesHtml = "";
+          (c.badges || []).forEach(function (b) {
+            var cls = "sbadge";
+            if (b.indexOf("🇷🇺") === 0) cls += " ru";
+            else if (b.indexOf("Только RU субтитры") >= 0) cls += " subonly";
+            badgesHtml += '<span class="' + cls + '">' + escapeHtml(b) + "</span>";
+          });
+          badgesHtml += '<span class="sbadge ' + (c.cachedOnTorBox ? "tb-ok" : "tb-cloud") + '">' +
+            (c.cachedOnTorBox ? "⚡ TorBox Кэш" : "☁️ В облако TorBox") + "</span>";
+          badgesHtml += '<span class="sbadge">' + escapeHtml(c.sourceIndexer || "indexer") + (c.tracker ? " · " + escapeHtml(c.tracker) : "") + "</span>";
+          if (c.seeders > 0) badgesHtml += '<span class="sbadge">👤 ' + c.seeders + "</span>";
+
+          row.innerHTML =
+            '<div class="st-top"><div class="st-title">' + escapeHtml(c.title || c.infoHash) + "</div></div>" +
+            '<div class="st-badges">' + badgesHtml + "</div>";
+
+          row.addEventListener("click", function () {
+            pickerCtx.cloudCandidate = c;
+            playEntriesViaTorBox(
+              pickerCtx.playlistName,
+              pickerCtx.entries,
+              pickerCtx.recentItem,
+              {
+                preferredCandidate: c,
+                resumePositionSec: pickerCtx.resumePositionSec || 0,
+                onCloudPending: function (res) {
+                  pickerCtx.notice = res.message + " (Нажмите «↻ Обновить» или кликните раздачу повторно через несколько секунд)";
+                  renderStreamsList();
+                }
+              }
+            );
+          });
+          box.appendChild(row);
         });
       }
 
-      // ---- build options / resolve a single stream via Torrentio+debrid ----
-      // The debrid token rides in the Torrentio config path as `<provider>=<token>`
-      // (e.g. `torbox=…`, `alldebrid=…`), so Torrentio returns already-resolved,
-      // directly playable links for whichever service you configured.
-      function torrentioBase() {
-        var opts = (CONFIG.torrentioOptions || "").trim();
-        if (CONFIG.debridKey) {
-          var seg = (CONFIG.debridProvider || "realdebrid") + "=" + CONFIG.debridKey;
-          opts = opts ? opts + "|" + seg : seg;
+      function openStreamsPicker(targetEntry, entries, recentItem, playlistName, resumePositionSec, initialNotice) {
+        if (!CONFIG.torboxConfigured) {
+          setStatus("Укажите TorBox API Token в Settings ▸ Plugins ▸ Tokki Play.", "err");
+          return;
         }
-        return TORRENTIO() + (opts ? "/" + opts : "");
+        pickerCtx = {
+          targetEntry: targetEntry,
+          entries: entries,
+          recentItem: recentItem,
+          playlistName: playlistName,
+          resumePositionSec: Number(resumePositionSec) || 0,
+          returnView: view === "series" ? "series" : "search",
+          filterRuOnly: CONFIG.streamFilterMode !== "all",
+          allStreams: [],
+          ruCount: 0,
+          loading: true,
+          notice: initialNotice || "",
+        };
+        $("streamsTitle").textContent = "Потоки TorBox · " + (targetEntry.show || targetEntry.label || "") +
+          (targetEntry.season != null ? " S" + targetEntry.season + "E" + pad2(targetEntry.episode) : "");
+        show("streams");
+        renderStreamsList();
+        fetchPickerStreams();
       }
 
-      // 3D releases: always catch bare "3d", the half-width variants and
-      // anaglyph; treat a lone "SBS" as 3D only when "3d" is also present, since
-      // SBS is also a broadcaster name that shows up in ordinary release titles.
-      var THREED_RE = /\b(3d|hsbs|h-sbs|half-sbs|hou|h-ou|half-ou|anaglyph)\b/i;
-      var SBS_RE = /\bsbs\b/i;
-      var UHD_RE = /\b(2160p|4k|uhd)\b/i;
-      var HDR_RE = /\b(hdr10\+?|hdr|dolby\s?vision|dolbyvision|dovi|\bdv\b)\b/i;
-      var FLAGS = /[\u{1F1E6}-\u{1F1FF}]{2}/gu;
-
-      function is3D(text) { return THREED_RE.test(text) || (SBS_RE.test(text) && /\b3d\b/i.test(text)); }
-
-      // How well a stream's audio matches the plan: the index of the earliest
-      // `wanted` language it advertises (by name or Torrentio's flag emoji) wins,
-      // earlier = higher. Unknown audio is neutral; a stream flagged only with
-      // languages we don't want scores negative. Flags for Indian languages are
-      // all 🇮🇳, so names break ties the emoji can't.
-      function langScore(s, plan) {
-        if (!plan || !plan.wanted || !plan.wanted.length) return 0;
-        var text = (s.name || "") + " " + (s.title || "");
-        var flags = text.match(FLAGS) || [];
-        var n = plan.wanted.length;
-        var nameHit = -1, flagHit = -1;
-        for (var i = 0; i < n; i++) {
-          var w = plan.wanted[i];
-          if (nameHit < 0 && w.re && w.re.test(text)) nameHit = i;
-          if (flagHit < 0 && w.flags.some(function (f) { return flags.indexOf(f) >= 0; })) flagHit = i;
-        }
-        var hit = nameHit >= 0 ? nameHit : flagHit;
-        if (hit >= 0) return (n - hit) + (nameHit >= 0 ? 0.25 : 0);   // a named match beats a flag-only one
-        if (/\b(multi|dual)\b/i.test(text)) return 1;                 // multi-audio probably includes a wanted track
-        if (!flags.length) return 0.5;                                // unlabelled: assume original audio
-        return -1;                                                    // flagged, but none wanted
-      }
-
-      // Short human label for the OSD / switcher: quality · source · size.
-      function streamLabel(s) {
-        var text = (s.name || "") + " " + (s.title || "");
-        var q = (text.match(/\b(2160p|1080p|720p|480p)\b/i) || [])[0] || (UHD_RE.test(text) ? "4K" : "");
-        var src = (text.match(/\b(web-?dl|web-?rip|blu-?ray|bdrip|brrip|hdtv|remux|dvdrip|cam|hdcam)\b/i) || [])[0] || "";
-        var tags = [];
-        if (is3D(text)) tags.push("3D");
-        if (HDR_RE.test(text)) tags.push(/hdr10\+/i.test(text) ? "HDR10+" : /dolby|dovi|\bdv\b/i.test(text) ? "DV" : "HDR");
-        var size = (text.match(/(\d+(?:\.\d+)?)\s?(gb|mb)\b/i) || [])[0] || "";
-        return [q, src].filter(Boolean).join(" ").trim() +
-               (tags.length ? " " + tags.join(" ") : "") +
-               (size ? " · " + size.toUpperCase().replace(/\s+/g, "") : "");
-      }
-
-      // Releases that bake subtitles into the picture (Chinese "CHS&ENG" rips and
-      // the like), come from foreign sites, or are huge remuxes. They stay in the
-      // ranked list (switchable from IINA) but shouldn't win automatically.
-      var HARDSUB_RE = /\b(hard[\s-]?sub(bed|s)?|hardcoded|hc|ch[st]|chinese subs?)\b|内嵌|硬字幕|中英|双语/i;
-      var FOREIGN_RE = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0400-\u04ff]/;   // CJK, kana, hangul, Cyrillic
-      var SITE_RE = /\bwww\.[a-z0-9-]+\.[a-z]{2,}\b/i;
-      var JUNK_RE = /\b(cam|hdcam|hdts|ts|telesync|telecine|tc|scr|screener)\b/i;
-      var REMUX_RE = /\bremux\b/i;
-      function sizeGB(text) {
-        var m = text.match(/(\d+(?:\.\d+)?)\s?(gb|mb)\b/i);
-        return m ? (/gb/i.test(m[2]) ? +m[1] : +m[1] / 1024) : 0;
-      }
-
-      // Score a single stream: audio match dominates, then preferred quality,
-      // minus penalties so 3D/SBS, burned-in subtitles, foreign-site rips, remuxes
-      // and (unless 4K is the preferred quality) 4K/HDR never auto-win.
-      function streamScore(s, plan, qRe, quality) {
-        var text = (s.name || "") + " " + (s.title || "");
-        var score = langScore(s, plan) * 10;
-        if (qRe.test(text)) score += 3;
-        if (CONFIG.avoid3D && is3D(text)) score -= 100;
-        if (CONFIG.avoidHDR && quality !== "2160p" && (UHD_RE.test(text) || HDR_RE.test(text))) score -= 50;
-        if (JUNK_RE.test(text)) score -= 100;
-        if (CONFIG.avoidHardSubs) {
-          if (HARDSUB_RE.test(text)) score -= 40;
-          if (FOREIGN_RE.test(text)) score -= 20;
-          if (SITE_RE.test(text)) score -= 15;
-        }
-        if (quality !== "2160p") {
-          if (REMUX_RE.test(text)) score -= 10;
-          if (sizeGB(text) > 12) score -= 10;
-        }
-        return score;
-      }
-
-      // A stream Torrentio marks as cached on the active debrid service, e.g.
-      // `[RD+]` for Real-Debrid or `[TB+]` for TorBox. Built from the provider's
-      // short code so switching providers switches what counts as instant.
-      function cachedRe() {
-        var short = debrid().short.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        return new RegExp("\\[" + short + "\\+\\]");
-      }
-
-      // Resolve a title to a RANKED list of candidate streams [{ u, l }], best
-      // first. Prefer instantly playable (cached) streams; "[… download]" ones
-      // aren't on the debrid service yet and usually open a placeholder clip.
-      function resolveStream(type, id, season, episode, plan, wantQuality) {
-        var path = type === "movie" ? "/stream/movie/" + id + ".json" : "/stream/series/" + id + ":" + season + ":" + episode + ".json";
-        return getJSON(torrentioBase() + path).then(function (d) {
-          var streams = (d.streams || []).filter(function (s) { return s.url; });
-          if (!streams.length) return null;
-          var isCached = cachedRe();
-          var cached = streams.filter(function (s) { return isCached.test(s.name || ""); });
-          var pool = cached.length ? cached : streams;
-          var quality = wantQuality || CONFIG.preferredQuality || "720p";
-          var qRe = quality === "2160p" ? UHD_RE : new RegExp("\\b" + quality + "\\b", "i");
-          var ranked = pool.map(function (s, i) { return { s: s, i: i, score: streamScore(s, plan, qRe, quality) }; })
-            .sort(function (a, b) { return b.score - a.score || a.i - b.i; });
-          var out = [], seen = {}, max = CONFIG.maxAlternates || 6;
-          for (var k = 0; k < ranked.length && out.length < max; k++) {
-            var url = ranked[k].s.url;
-            if (seen[url]) continue;
-            seen[url] = true;
-            out.push({ u: url, l: streamLabel(ranked[k].s) });
+      function fetchPickerStreams() {
+        if (!pickerCtx) return;
+        pickerCtx.loading = true;
+        renderStreamsList();
+        setStatus("Поиск потоков и проверка TorBox…");
+        var e = pickerCtx.targetEntry;
+        bridgeCall("searchStreams", {
+          media: {
+            mediaId: e.id,
+            type: e.type || "movie",
+            title: e.show || e.title || e.label,
+            originalTitle: e.originalTitle || e.show || "",
+            year: e.year || "",
+            season: e.season,
+            episode: e.episode,
           }
-          return out.length ? out : null;
-        }).catch(function (e) { dbg("stream " + id + (season ? " S" + season + "E" + episode : "") + ": " + e.message, true); return null; });
+        }).then(function (res) {
+          if (!pickerCtx) return;
+          pickerCtx.loading = false;
+          if (!res || !res.ok) {
+            pickerCtx.notice = (res && res.message) || "Ошибка поиска потоков";
+            setStatus(pickerCtx.notice, "err");
+            renderStreamsList();
+            return;
+          }
+          pickerCtx.allStreams = res.allStreams || res.streams || [];
+          pickerCtx.ruCount = res.ruCount || 0;
+          if (res.fallbackUsed && pickerCtx.filterRuOnly && pickerCtx.ruCount === 0) {
+            pickerCtx.filterRuOnly = false;
+            if (!pickerCtx.notice) pickerCtx.notice = "Релизов с русской озвучкой не найдено — показаны доступные потоки по fallback.";
+          }
+          if (res.errors && res.errors.length && !pickerCtx.allStreams.length) {
+            pickerCtx.notice = res.errors.join("; ");
+          }
+          setStatus(pickerCtx.allStreams.length ? "Выберите раздачу для воспроизведения через TorBox" : "Потоки не найдены");
+          renderStreamsList();
+        }).catch(function (err) {
+          if (!pickerCtx) return;
+          pickerCtx.loading = false;
+          pickerCtx.notice = err.message;
+          setStatus(err.message, "err");
+          renderStreamsList();
+        });
       }
 
-      // Resolve entries CONFIG.concurrency at a time; results keep the input
-      // order. Each result is a ranked candidate list (or null/undefined).
-      function resolveAll(entries, plan, token, onProgress, opts) {
+      function playEntriesViaTorBox(playlistName, entries, recentItem, opts) {
         opts = opts || {};
-        var results = new Array(entries.length), nextIdx = 0, done = 0;
-        var concurrency = Math.max(1, CONFIG.concurrency || 6);
-        function worker() {
-          if (token.cancelled || nextIdx >= entries.length) return Promise.resolve();
-          var i = nextIdx++, e = entries[i];
-          // Already downloaded: play the file instead of streaming.
-          var local = opts.useLocal && dlBySid[entrySid(e)];
-          var get = local && local.status === "done" && local.path
-            ? Promise.resolve([{ u: local.path, l: "Downloaded" }])
-            : resolveStream(e.type, e.id, e.season, e.episode, plan, opts.quality);
-          return get.then(function (list) {
-            results[i] = list; done++; onProgress(done);
-          }).then(worker);
-        }
-        var workers = [];
-        for (var w = 0; w < Math.min(concurrency, entries.length); w++) workers.push(worker());
-        return Promise.all(workers).then(function () { return results; });
-      }
-
-      // ---- build an m3u for a list of entries and hand it to the plugin ----
-      function entrySid(e) { return e.type === "movie" ? e.id : e.id + ":" + e.season + ":" + e.episode; }
-      // Find streams for entries (with progress, Cancel and Esc), then
-      // onDone(lists, plan): lists[i] is entries[i]'s ranked candidates or null.
-      function resolveJob(entries, opts, onDone) {
         if (job || !entries.length) return;
-        if (!CONFIG.debridKey) { setStatus("Add your " + debrid().name + " key in Settings ▸ Plugins ▸ ContentPlay first.", "err"); dbg("no debrid key", true); return; }
-        var token = job = { cancelled: false };
-        var total = entries.length;
+        if (!CONFIG.torboxConfigured) {
+          setStatus("Укажите TorBox API Token в Settings ▸ Plugins ▸ Tokki Play.", "err");
+          return;
+        }
+        job = { cancelled: false };
         refreshButtons();
         $("cancel").classList.remove("hidden");
-        setProgress(0);
-        setStatus(total === 1 ? "Finding a stream…" : "Finding streams… 0 of " + total);
-        dbg("resolve " + total + " item(s)");
+        setProgress(0.35);
+        setStatus("Подготовка потока через TorBox…");
+        dbg("TorBox playAuto: " + playlistName);
 
-        var plan = null;
-        langPlan(entries[0].type, entries[0].id).then(function (p) {
-          plan = p;
-          dbg("audio: " + p.why + " · alang=" + p.alang + " · subs=" + p.slang);
-          if (token.cancelled) return [];
-          return resolveAll(entries, plan, token, function (done) {
-          if (token.cancelled) return;
-          setProgress(done / total);
-          if (total > 1) setStatus("Finding streams… " + done + " of " + total);
-          }, opts);
-        }).then(function (lists) {
+        bridgeCall("playAuto", {
+          playlistName: playlistName,
+          entries: entries,
+          recentItem: recentItem,
+          preferredCandidate: opts.preferredCandidate || null,
+          resumePositionSec: opts.resumePositionSec || 0,
+        }).then(function (res) {
           job = null;
           $("cancel").classList.add("hidden");
           setProgress(0);
           refreshButtons();
-          if (token.cancelled) { setStatus("Cancelled."); dbg("cancelled"); return; }
-          onDone(lists, plan);
-        }).catch(function (e) {
-          job = null; $("cancel").classList.add("hidden"); setProgress(0); refreshButtons();
-          setStatus("Something went wrong finding streams.", "err"); dbg("resolve: " + e.message, true);
+          if (res && res.ok) {
+            setStatus("Now playing in IINA (TorBox HTTPS)");
+            return;
+          }
+          var msg = (res && res.message) || "Не удалось запустить поток через TorBox.";
+          setStatus(msg, res && res.status === "DOWNLOADING_IN_CLOUD" ? undefined : "err");
+          dbg("TorBox play failed (" + (res && res.status) + "): " + msg, true);
+          if (res && res.status === "DOWNLOADING_IN_CLOUD" && opts.onCloudPending) {
+            opts.onCloudPending(res);
+          } else if (res && res.status === "DOWNLOADING_IN_CLOUD" && !opts.preferredCandidate) {
+            openStreamsPicker(entries[0], entries, recentItem, playlistName, opts.resumePositionSec || 0, msg);
+          }
+        }).catch(function (err) {
+          job = null;
+          $("cancel").classList.add("hidden");
+          setProgress(0);
+          refreshButtons();
+          setStatus(err.message, "err");
+          dbg("playAuto error: " + err.message, true);
         });
       }
 
-      function buildAndOpen(playlistName, entries, recentItem) {
-        resolveJob(entries, { useLocal: true }, function (lists, plan) {
-          var total = entries.length;
+      function resumeMediaViaTorBox(mediaId, fallbackMeta) {
+        if (job) return;
+        if (!CONFIG.torboxConfigured) {
+          setStatus("Укажите TorBox API Token в Settings ▸ Plugins ▸ Tokki Play.", "err");
+          return;
+        }
+        job = { cancelled: false };
+        refreshButtons();
+        setProgress(0.4);
+        setStatus("Запрашиваем свежую ссылку у TorBox…");
 
-          // For each resolved item: the first candidate goes into the .m3u, the
-          // whole ranked list is stored (streams[n]) so index.js can switch, and
-          // subIds[n] is the Stremio id used to fetch subtitles when missing.
-          // All three arrays stay aligned with the mpv playlist position n.
-          var lines = ["#EXTM3U"], ok = 0, subIds = [], streams = [];
-          lists.forEach(function (list, i) {
-            if (!list || !list.length) return;
-            var e = entries[i];
-            lines.push("#EXTINF:-1," + e.label); lines.push(list[0].u); ok++;
-            subIds.push(e.type === "movie" ? e.id : e.id + ":" + e.season + ":" + e.episode);
-            streams.push(list);
-          });
-          if (!ok) { setStatus("No instant streams for this. Try another quality in Settings.", "err"); dbg("0 resolved", true); return; }
-          setStatus(ok < total ? "Found " + ok + " of " + total + " — opening in IINA…" : "Opening in IINA…");
-          dbg("open -> plugin (" + ok + " items)");
-          whenBridge(function (b) {
-            b.postMessage("open", { name: playlistName, text: lines.join("\n") + "\n", recent: recentItem, streams: streams,
-                                    lang: { alang: plan.alang, slang: plan.slang, type: entries[0].type, subIds: subIds } });
-          });
+        var following = [];
+        if (current.id === mediaId && current.seasons.length) {
+          var p = getMediaProg(mediaId);
+          if (p && p.season != null && p.episode != null) {
+            var sObj = current.seasons.find(function (s) { return s.season === p.season; });
+            if (sObj) {
+              following = sObj.episodes
+                .filter(function (v) { return v.aired && v.episode > p.episode; })
+                .map(function (v) { return episodeEntry(sObj.season, v); });
+            }
+          }
+        }
+
+        bridgeCall("resumeTitle", { mediaId: mediaId, followingEntries: following }).then(function (res) {
+          job = null;
+          setProgress(0);
+          refreshButtons();
+          if (res && res.ok) {
+            setStatus("Продолжение открыто в IINA");
+            return;
+          }
+          var msg = (res && res.message) || "Источник недоступен в TorBox.";
+          setStatus(msg, "err");
+          // Open Stream Picker pre-filtered to exact season/episode while keeping positionSec!
+          if (res && (res.status === "SOURCE_UNAVAILABLE" || res.status === "DOWNLOADING_IN_CLOUD")) {
+            var isMovie = res.type === "movie" || res.season == null;
+            var entry = isMovie
+              ? { type: "movie", id: res.mediaId || mediaId, label: res.title || (fallbackMeta && fallbackMeta.name) || mediaId, show: res.title || (fallbackMeta && fallbackMeta.name) || mediaId, poster: res.poster || "", year: res.year || "" }
+              : { type: res.type || "series", id: res.mediaId || mediaId, season: res.season, episode: res.episode, label: "S" + res.season + "E" + pad2(res.episode) + (res.episodeTitle ? " · " + res.episodeTitle : ""), show: res.title || mediaId, title: res.episodeTitle || "", poster: res.poster || "", year: res.year || "" };
+            var rec = { id: entry.id, type: isMovie ? "movie" : "series", name: entry.show, poster: entry.poster, releaseInfo: entry.year };
+            var entries = [entry].concat(following);
+            openStreamsPicker(entry, entries, rec, entry.label, res.positionSec || 0, msg);
+          }
+        }).catch(function (err) {
+          job = null;
+          setProgress(0);
+          refreshButtons();
+          setStatus(err.message, "err");
         });
       }
 
-      // Queue entries in the download manager (global.js), skipping ones already
-      // there. Streams are picked like playback, at the download quality.
+      // Queue entries in the download manager (global.js); global.js resolves via TorBox HTTPS only.
       function downloadEntries(entries, recentItem) {
         if (job) return;
+        if (!CONFIG.torboxConfigured) {
+          setStatus("Укажите TorBox API Token в Settings ▸ Plugins ▸ Tokki Play.", "err");
+          return;
+        }
         entries = entries.filter(function (e) { var d = dlBySid[entrySid(e)]; return !d || d.status === "failed" || d.status === "missing"; });
         if (!entries.length) { setStatus("Already in Downloads."); return; }
-        resolveJob(entries, { quality: CONFIG.downloadQuality || CONFIG.preferredQuality }, function (lists, plan) {
-          var items = [];
-          lists.forEach(function (list, i) {
-            if (!list || !list.length) return;
-            var e = entries[i];
-            items.push({ sid: entrySid(e), imdb: e.id, kind: e.type === "movie" ? "movie" : "episode", show: e.show, title: e.title || "",
-                         season: e.season || 0, episode: e.episode || 0, year: e.year || "", poster: e.poster || "", alts: list,
-                         lang: { alang: plan.alang, slang: plan.slang }, recent: recentItem });
-          });
-          if (!items.length) { setStatus("No instant streams to download. Try another quality in Settings.", "err"); return; }
-          setStatus("Adding " + items.length + (items.length === 1 ? " download…" : " downloads…") +
-                    (items.length < entries.length ? " (" + (entries.length - items.length) + " had no stream)" : ""));
-          whenBridge(function (b) { b.postMessage("download", { items: items }); });
+        var items = entries.map(function (e) {
+          return {
+            sid: entrySid(e), imdb: e.id, kind: e.type === "movie" ? "movie" : "episode", show: e.show, title: e.title || "",
+            season: e.season || 0, episode: e.episode || 0, year: e.year || "", poster: e.poster || "",
+            recent: recentItem
+          };
         });
+        setStatus("Adding " + items.length + (items.length === 1 ? " download via TorBox…" : " downloads via TorBox…"));
+        whenBridge(function (b) { b.postMessage("download", { items: items }); });
       }
 
       function cancelJob() {
         if (!job) return;
         job.cancelled = true;
-        setStatus("Cancelling…");
+        job = null;
+        $("cancel").classList.add("hidden");
+        setProgress(0);
+        refreshButtons();
+        setStatus("Cancelled.");
       }
 
       // ---- actions ----
@@ -1756,7 +1963,13 @@
         if (!season) return;
         var entries = season.episodes.filter(function (v) { return v.aired && v.episode >= startEp; })
           .map(function (v) { return episodeEntry(season.season, v); });
-        buildAndOpen(current.name + " S" + season.season + " from E" + pad2(startEp), entries, seriesRecent());
+        if (!entries.length) return;
+        var prog = getMediaProg(current.id);
+        var resumeSec = 0;
+        if (prog && !prog.completed && prog.season === season.season && prog.episode === startEp && prog.positionSec > 5 && CONFIG.autoResume) {
+          resumeSec = prog.positionSec;
+        }
+        playEntriesViaTorBox(current.name + " S" + season.season + " from E" + pad2(startEp), entries, seriesRecent(), { resumePositionSec: resumeSec });
       }
       function playSeason() {
         var season = activeSeason();
@@ -1768,7 +1981,7 @@
         current.seasons.forEach(function (s) {
           s.episodes.forEach(function (v) { if (v.aired) entries.push(episodeEntry(s.season, v)); });
         });
-        buildAndOpen(current.name + " (all seasons)", entries, seriesRecent());
+        playEntriesViaTorBox(current.name + " (all seasons)", entries, seriesRecent());
       }
       function movieEntry(m) {
         var name = m.name + (m.releaseInfo ? " (" + m.releaseInfo + ")" : "");
@@ -1779,7 +1992,7 @@
       }
       function playMovie(m) {
         var e = movieEntry(m);
-        buildAndOpen(e.label, [e], movieRecent(m));
+        playEntriesViaTorBox(e.label, [e], movieRecent(m));
       }
       function downloadMovie(m) { downloadEntries([movieEntry(m)], movieRecent(m)); }
       function downloadSeason() {
@@ -1937,6 +2150,9 @@
       $("q").addEventListener("input", function () {
         if (!$("q").value.trim()) { searchSeq++; setSearching(false); $("results").innerHTML = ""; setStatus(""); updateHome(); }
       });
+      Array.prototype.forEach.call(document.querySelectorAll("#navTabs .tab"), function (t) {
+        t.addEventListener("click", function () { setActiveTab(t.dataset.tab); });
+      });
       $("tmdbSave").addEventListener("click", function () {
         var v = $("tmdbKey").value.trim();
         CONFIG.tmdbApiKey = v;
@@ -1946,9 +2162,37 @@
       });
       $("tmdbKey").addEventListener("keydown", function (e) { if (e.key === "Enter") $("tmdbSave").click(); });
       $("back").addEventListener("click", goBack);
+      $("resumeSeriesBtn").addEventListener("click", function () {
+        if (current.id) resumeMediaViaTorBox(current.id, { id: current.id, type: "series", name: current.name, poster: current.poster, releaseInfo: current.releaseInfo });
+      });
+      $("seriesFavBtn").addEventListener("click", function () {
+        if (current.id) toggleFavorite({ id: current.id, type: "series", name: current.name, poster: current.poster, releaseInfo: current.releaseInfo, genres: (current.meta && current.meta.genres) || [] });
+      });
+      $("seriesWlBtn").addEventListener("click", function () {
+        if (current.id) toggleWatchLater({ id: current.id, type: "series", name: current.name, poster: current.poster, releaseInfo: current.releaseInfo, genres: (current.meta && current.meta.genres) || [] });
+      });
       $("playSeason").addEventListener("click", playSeason);
       $("playAll").addEventListener("click", playAll);
       $("dlSeason").addEventListener("click", downloadSeason);
+      $("streamsBack").addEventListener("click", function () {
+        var ret = pickerCtx && pickerCtx.returnView === "series" && current.id ? "series" : "search";
+        pickerCtx = null;
+        show(ret);
+        setStatus("");
+      });
+      $("stFilterRu").addEventListener("click", function () {
+        if (!pickerCtx) return;
+        pickerCtx.filterRuOnly = true;
+        renderStreamsList();
+      });
+      $("stFilterAll").addEventListener("click", function () {
+        if (!pickerCtx) return;
+        pickerCtx.filterRuOnly = false;
+        renderStreamsList();
+      });
+      $("stRefresh").addEventListener("click", function () {
+        if (pickerCtx) fetchPickerStreams();
+      });
       $("dlOpen").addEventListener("click", openDownloads);
       $("dlBack").addEventListener("click", function () { show(prevView === "series" && current.id ? "series" : "search"); });
       $("dlFolder").addEventListener("click", function () { dlAct(null, "folder"); });
@@ -1964,9 +2208,6 @@
         if (view !== "search") show("search");
         $("q").focus(); $("q").select();
       }
-      // "/": jump to the search box (a plain key: IINA swallows Cmd shortcuts
-      // before the webview sees them).
-      // Esc: cancel a running lookup, else leave the series view, else clear the search.
       document.addEventListener("keydown", function (e) {
         if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey && document.activeElement !== $("q")) {
           e.preventDefault();
@@ -1975,6 +2216,7 @@
         }
         if (e.key !== "Escape") return;
         if (job) cancelJob();
+        else if (view === "streams") $("streamsBack").click();
         else if (view === "downloads") $("dlBack").click();
         else if (!$("seriesView").classList.contains("hidden")) goBack();
         else if ($("q").value) { $("q").value = ""; $("q").dispatchEvent(new Event("input")); }
@@ -1985,40 +2227,43 @@
         dbg("iina bridge ready");
         b.onMessage("state", function (d) {
           if (d) {
-            CONFIG.debridKey = d.debridKey || "";
-            if (d.debridProvider) CONFIG.debridProvider = d.debridProvider;
-            CONFIG.debridName = d.debridName || debrid().name;
-            // Copy through every configured value, keeping the built-in default
-            // when the plugin sends a blank/undefined one.
+            CONFIG.torboxConfigured = !!(d.torboxConfigured || d.debridConfigured);
+            CONFIG.debridProvider = "torbox";
+            CONFIG.debridName = "TorBox";
             CONFIG.downloadQuality = d.downloadQuality || "";
-            ["torrentioOptions", "preferredQuality", "understoodLangs", "audioPriority",
+            ["indexerMode", "preferredLang", "langFallbackChain", "streamFilterMode",
+             "torrentioOptions", "preferredQuality", "understoodLangs", "audioPriority",
              "subtitleLangs", "cinemetaUrl", "torrentioUrl"].forEach(function (k) {
               if (d[k]) CONFIG[k] = d[k];
             });
-            // Discovery config — blank is a valid value ("" = all languages / no
-            // TMDB key), so copy it through directly rather than only-when-truthy.
             CONFIG.discoverLang = d.discoverLang || "";
             CONFIG.tmdbApiKey = d.tmdbApiKey || "";
             CONFIG.omdbApiKey = d.omdbApiKey || "";
+            if (typeof d.autoResume === "boolean") CONFIG.autoResume = d.autoResume;
             if (typeof d.avoid3D === "boolean") CONFIG.avoid3D = d.avoid3D;
             if (typeof d.avoidHDR === "boolean") CONFIG.avoidHDR = d.avoidHDR;
             if (typeof d.avoidHardSubs === "boolean") CONFIG.avoidHardSubs = d.avoidHardSubs;
             if (d.maxAlternates) CONFIG.maxAlternates = d.maxAlternates;
             if (d.concurrency) CONFIG.concurrency = d.concurrency;
-            langCache = {};   // config may change the plan; recompute on next play
             recent = Array.isArray(d.recent) ? d.recent : [];
+            APP_STATE.favorites = Array.isArray(d.favorites) ? d.favorites : [];
+            APP_STATE.watchLater = Array.isArray(d.watchLater) ? d.watchLater : [];
+            APP_STATE.continueWatching = Array.isArray(d.continueWatching) ? d.continueWatching : [];
+            APP_STATE.progressByMedia = d.progressByMedia && typeof d.progressByMedia === "object" ? d.progressByMedia : {};
             setupDiscover();
+            if (view === "series" && current.id) refreshButtons();
+            if (nowPlaying) renderNowPlaying();
           }
-          $("debridName").textContent = CONFIG.debridName || "debrid";
-          $("debridwarn").classList.toggle("hidden", !!(d && d.debridConfigured));
+          $("debridwarn").classList.toggle("hidden", !!CONFIG.torboxConfigured);
         });
-        // A "More like this" poster clicked on the paused screen: same path as a tile.
+        b.onMessage("searchStreamsResult", resolveRpc);
+        b.onMessage("playResult", resolveRpc);
+        b.onMessage("resumeResult", resolveRpc);
         b.onMessage("openTitle", function (d) {
           if (!d || !d.id) return;
           show("search");
           pickMeta({ id: d.id, type: d.type, name: d.name, poster: d.poster || "", releaseInfo: d.releaseInfo || "" });
         });
-        // Cast & crew of what's playing (sidebar), and "open this person" from the player.
         b.onMessage("nowPlaying", function (d) { nowPlaying = d || null; renderNowPlaying(); });
         b.onMessage("openPerson", function (d) { if (d && d.name) searchPerson(d.name, d.role); });
         b.onMessage("downloads", onDownloads);
@@ -2038,7 +2283,7 @@
         });
         b.onMessage("status", function (d) {
           var m = d && d.message;
-          setStatus(m, /^Couldn’t/.test(m || "") ? "err" : undefined);
+          setStatus(m, /^Couldn’t|Ошибка/.test(m || "") ? "err" : undefined);
         });
         b.postMessage("ready", {});
         b.postMessage("dlGet", {});

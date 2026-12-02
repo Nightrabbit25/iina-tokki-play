@@ -1,4 +1,4 @@
-// ContentPlay — MAIN entry (runs inside each player window).
+// Tokki Play (Night Rabbit Lab) — MAIN entry (runs inside each player window).
 //
 // Playback happens via an .m3u playlist opened by the global entry, so the
 // native IINA playlist drives next-episode and the #EXTINF titles label each
@@ -15,6 +15,8 @@
 
 const { mpv, preferences, event, menu, http, overlay, core, sidebar } = iina;
 const log = iina.console;
+const scorer = require("./lib/russian-scorer.js");
+const torbox = require("./lib/torbox.js");
 
 // --- Crash safety -----------------------------------------------------------
 // 1) Once the player window closes mpv's handle is freed, and reading it from a
@@ -51,11 +53,11 @@ function pref(key, fallback) {
   return v === undefined || v === null || v === "" ? fallback : v;
 }
 
-// The ContentPlay .m3u this window is playing. Captured the first time mpv
+// The Tokki Play .m3u this window is playing. Captured the first time mpv
 // reports a matching playlist-path and then reused, because switching a stream
 // (loadfile replace) drops the m3u association on that one entry.
 let activePlaylistFile = null;
-const M3U_RE = /\/ContentPlay\/([^/]+\.m3u)$/;
+const M3U_RE = /\/TokkiPlay\/([^/]+\.m3u)$/;
 function currentM3u() {
   const pos = mpv.getNumber("playlist-pos");
   const from = pos >= 0 ? mpv.getString(`playlist/${pos}/playlist-path`) || "" : "";
@@ -68,7 +70,7 @@ function currentM3u() {
 // came from, fall back to the newest plan, but only for Torrentio stream links
 // (every debrid service is proxied behind the same /resolve/ path) so other
 // videos keep IINA's own languages.
-const STREAM_URL = /torrentio\.strem\.fun\/resolve\/|real-debrid\.com\/|rdeb\.io\//;
+const STREAM_URL = /torbox\.app|tb-cdn|torbox\.cdn|api\.torbox\.app/i;
 function langFor() {
   const file = currentM3u();
   if (file) {
@@ -79,6 +81,157 @@ function langFor() {
   return null;
 }
 
+const sourcesMemo = {};
+function sourceAt(pos) {
+  const file = currentM3u();
+  if (!file) return null;
+  if (!sourcesMemo[file]) {
+    const byFile = (parse(preferences.get("sourcesByPlaylist")) || {})[file];
+    if (Array.isArray(byFile)) sourcesMemo[file] = byFile;
+  }
+  const byItem = sourcesMemo[file];
+  if (!Array.isArray(byItem)) return null;
+  return byItem[pos] || null;
+}
+
+let latestGlobalState = null;
+try { iina.global.postMessage("cp-getState", {}); } catch (e) {}
+
+// --- Level B: Forced Russian Audio Track Selection & Studio Persistence ---
+const sessionAudioPref = {}; // mediaId -> { title, lang }
+let programmaticAidChange = false;
+let audioApplyTimer = null;
+
+function readAudioTracks() {
+  let tracks = [];
+  try {
+    const nativeList = mpv.getNative("track-list");
+    if (Array.isArray(nativeList)) {
+      tracks = nativeList.map((t) => ({
+        id: t.id,
+        type: t.type,
+        lang: t.lang || "",
+        title: t.title || "",
+        default: !!t.default,
+        selected: !!t.selected,
+      }));
+    }
+  } catch (e) {}
+  if (!tracks.length) {
+    const n = mpv.getNumber("track-list/count") || 0;
+    for (let i = 0; i < n; i++) {
+      tracks.push({
+        id: mpv.getNumber(`track-list/${i}/id`),
+        type: mpv.getString(`track-list/${i}/type`) || "",
+        lang: mpv.getString(`track-list/${i}/lang`) || "",
+        title: mpv.getString(`track-list/${i}/title`) || "",
+        default: mpv.getFlag(`track-list/${i}/default`),
+        selected: mpv.getFlag(`track-list/${i}/selected`),
+      });
+    }
+  }
+  return tracks;
+}
+
+function getActiveAudioTrack() {
+  const aid = mpv.getNumber("aid");
+  if (!(aid > 0)) return null;
+  const tracks = readAudioTracks();
+  return tracks.find((t) => t.type === "audio" && Number(t.id) === Number(aid)) || null;
+}
+
+function applyRussianAudioTrack(silent) {
+  if (!canTouchPlayer()) return;
+  const pos = mpv.getNumber("playlist-pos");
+  const src = sourceAt(pos);
+  const lang = langFor();
+  const np = nowPlaying();
+  const mediaId = (src && src.mediaId) || (lang && lang.mediaId) || (np && np.imdb) || "";
+  if (!src && !lang) return;
+
+  const tracks = readAudioTracks();
+  if (!tracks.some((t) => t.type === "audio")) return;
+
+  const savedProg = mediaId && latestGlobalState && latestGlobalState.progressByMedia && latestGlobalState.progressByMedia[mediaId];
+  const sess = mediaId && sessionAudioPref[mediaId];
+  const preferredAudioTitle = (sess && sess.title)
+    || (src && src.preferredAudioTitle)
+    || (savedProg && savedProg.preferredAudioTitle)
+    || (lang && lang.preferredAudioTitle)
+    || "";
+  const preferredAudioLang = (sess && sess.lang)
+    || (src && src.preferredAudioLang)
+    || (savedProg && savedProg.preferredAudioLang)
+    || (lang && lang.preferredAudioLang)
+    || "rus";
+
+  const fallbackChain = (lang && Array.isArray(lang.fallbackChain) && lang.fallbackChain.length)
+    ? lang.fallbackChain
+    : String(pref("langFallbackChain", "ru,en,orig")).split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+
+  const picked = scorer.pickBestAudioTrack(tracks, {
+    preferredAudioTitle,
+    preferredAudioLang,
+    fallbackChain,
+  });
+  if (!picked || !picked.track) return;
+
+  const currentAid = mpv.getNumber("aid");
+  if (Number(currentAid) !== Number(picked.track.id)) {
+    programmaticAidChange = true;
+    mpv.set("aid", picked.track.id);
+    setTimeout(() => { programmaticAidChange = false; }, 400);
+    if (!silent) {
+      const label = picked.track.title || picked.track.lang || "RU";
+      try { core.osd(`Аудио: ${label}`); } catch (e) {}
+    }
+    log.log(`Tokki Play audio selected (${picked.reason}): aid=${picked.track.id} "${picked.track.title || ""}" [${picked.track.lang || ""}]`);
+  }
+
+  if (mediaId) {
+    sessionAudioPref[mediaId] = { title: picked.track.title || "", lang: picked.track.lang || "rus" };
+    if (src) {
+      src.preferredAudioTitle = picked.track.title || "";
+      src.preferredAudioLang = picked.track.lang || "rus";
+    }
+  }
+}
+
+event.on("mpv.aid.changed", () => {
+  if (!canTouchPlayer() || programmaticAidChange) return;
+  const tr = getActiveAudioTrack();
+  if (!tr) return;
+  const pos = mpv.getNumber("playlist-pos");
+  const src = sourceAt(pos);
+  const np = nowPlaying();
+  const mediaId = (src && src.mediaId) || (np && np.imdb) || "";
+  if (!mediaId) return;
+
+  const title = String(tr.title || "");
+  const lang = String(tr.lang || "");
+  sessionAudioPref[mediaId] = { title, lang };
+  if (src) {
+    src.preferredAudioTitle = title;
+    src.preferredAudioLang = lang;
+  }
+  try {
+    iina.global.postMessage("cp-audioPrefUpdate", {
+      mediaId,
+      title,
+      lang,
+      type: (src && src.type) || (np && np.type) || "movie",
+      mediaTitle: (src && src.title) || (curTitleMeta && curTitleMeta.title) || mediaId,
+      poster: (src && src.poster) || "",
+      year: (src && src.year) || "",
+      season: src ? src.season : (np ? np.season : null),
+      episode: src ? src.episode : (np ? np.episode : null),
+      episodeTitle: (src && src.episodeTitle) || "",
+      source: src && src.source ? src.source : null,
+    });
+  } catch (e) {}
+  log.log(`Tokki Play remembered manual audio studio: "${title}" [${lang}] for ${mediaId}`);
+});
+
 mpv.addHook("on_load", 50, () => {
   const lang = langFor();
   if (!lang) return;
@@ -86,7 +239,7 @@ mpv.addHook("on_load", 50, () => {
   mpv.set("slang", lang.slang);
   // Wanted subtitles even when the audio language matches them.
   mpv.set("subs-with-matching-audio", "yes");
-  log.log(`ContentPlay languages: audio ${lang.alang} · subs ${lang.slang}`);
+  log.log(`Tokki Play languages: audio ${lang.alang} · subs ${lang.slang}`);
 });
 
 // ---------------------------------------------------------------------------
@@ -128,26 +281,82 @@ function curIndex(pos, len) {
 // instead rebuild just the current slot: append the new URL, move it next to the
 // current entry, drop the old entry, and play the new one in its place. Only
 // append/move/remove/playlist-pos are used, which every mpv version supports.
+const pendingAlternateResolves = {};
+
 function applyStream(pos, list, index, seek) {
   const i = ((index % list.length) + list.length) % list.length;
-  cursor[(activePlaylistFile || "") + "#" + pos] = i;
   const pick = list[i];
-  // seek: undefined = keep the current position, null = start over, number = that time.
   const t = seek === undefined ? mpv.getNumber("time-pos") : seek;
+
+  // If this alternate candidate hasn't been resolved through TorBox yet, resolve it on-demand first!
+  if (!pick.u && pick.candidate) {
+    const reqId = "alt-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+    const src = sourceAt(pos);
+    const np = nowPlaying(pos);
+    pendingAlternateResolves[reqId] = { pos, list, index: i, seek: t };
+    try { core.osd("Резолвинг потока через TorBox…"); } catch (e) {}
+    try {
+      iina.global.postMessage("cp-resolveCandidate", {
+        reqId,
+        pos,
+        altIndex: i,
+        candidate: pick.candidate,
+        media: {
+          type: (src && src.type) || (np && np.type) || "movie",
+          season: src ? src.season : (np ? np.season : null),
+          episode: src ? src.episode : (np ? np.episode : null),
+        },
+      });
+    } catch (e) {
+      delete pendingAlternateResolves[reqId];
+      try { core.osd("Ошибка обращения к TorBox"); } catch (err) {}
+    }
+    return;
+  }
+
+  if (!pick.u) {
+    try { core.osd("Поток не имеет ссылки TorBox"); } catch (e) {}
+    return;
+  }
+  if (!String(pick.u).startsWith("/")) {
+    torbox.assertTorBoxHttpsUrl(pick.u);
+  }
+
+  cursor[(activePlaylistFile || "") + "#" + pos] = i;
   pendingSeek = t !== null && isFinite(t) && t > 0 ? { time: t } : null;
   markItemStart(true);
-  log.log(`ContentPlay stream ${i + 1}/${list.length}: ${pick.l || pick.u}`);
+  log.log(`Tokki Play stream ${i + 1}/${list.length}: ${pick.l || pick.u}`);
 
-  const count = mpv.getNumber("playlist-count");   // before append; new lands at index `count`
+  const src = sourceAt(pos);
+  if (src && pick.source) {
+    src.source = pick.source;
+  }
+  flushProgressNow();
+
+  const count = mpv.getNumber("playlist-count");
   mpv.command("loadfile", [pick.u, "append"]);
-  if (count !== pos + 1) mpv.command("playlist-move", [String(count), String(pos + 1)]);  // new -> right after current
-  // Play the new entry with a command, not by setting playlist-pos: the property set
-  // can land after the removal below, by which time pos + 1 is a different entry
-  // (seen when replacing an item other than the one playing).
+  if (count !== pos + 1) mpv.command("playlist-move", [String(count), String(pos + 1)]);
   try { mpv.command("playlist-play-index", [String(pos + 1)]); } catch (e) { mpv.set("playlist-pos", pos + 1); }
-  mpv.command("playlist-remove", [String(pos)]);   // drop old; new slides into slot `pos`
+  mpv.command("playlist-remove", [String(pos)]);
   iina.core.osd(`Stream ${i + 1}/${list.length}${pick.l ? " · " + pick.l : ""}`);
 }
+
+iina.global.onMessage("cp-resolveCandidateResult", (res) => {
+  if (!res || !res.reqId) return;
+  const req = pendingAlternateResolves[res.reqId];
+  delete pendingAlternateResolves[res.reqId];
+  if (!req || !canTouchPlayer()) return;
+  if (!res.ok || !res.url) {
+    try { core.osd(res.message || "Поток недоступен в TorBox"); } catch (e) {}
+    return;
+  }
+  const pick = req.list[req.index];
+  if (pick) {
+    pick.u = res.url;
+    pick.source = res.source;
+  }
+  applyStream(req.pos, req.list, req.index, req.seek);
+});
 
 // Cycle relative to the current alternate (keyboard shortcuts / menu).
 function switchStream(dir) {
@@ -232,7 +441,30 @@ function rebuildMenu(live) {
   }
   menu.addItem(streams);
   menu.addItem(menu.item("Download this", () => downloadCurrent()));
+  menu.addItem(menu.item("★ Toggle Favorite", () => toggleCurrentList("cp-toggleFavorite", "Избранное")));
+  menu.addItem(menu.item("🕒 Toggle Watch Later", () => toggleCurrentList("cp-toggleWatchLater", "Смотреть позже")));
   if (live) { try { menu.forceUpdate(); } catch (e) {} }
+}
+
+function toggleCurrentList(msgName, label) {
+  const pos = mpv.getNumber("playlist-pos");
+  const src = sourceAt(pos);
+  const np = nowPlaying();
+  const id = (src && src.mediaId) || (np && np.imdb) || "";
+  if (!id) { try { core.osd("Доступно только для тайтлов Tokki Play"); } catch (e) {} return; }
+  const item = {
+    mediaId: id,
+    tmdbId: (src && src.tmdbId) || null,
+    type: (src && src.type) || (np && np.type) || "movie",
+    title: (src && src.title) || (lastNowPlaying && lastNowPlaying.title) || id,
+    poster: (src && src.poster) || "",
+    year: (src && src.year) || "",
+    genres: (lastNowPlaying && lastNowPlaying.genres) || [],
+  };
+  try {
+    iina.global.postMessage(msgName, { item });
+    core.osd("Обновлено: " + label);
+  } catch (e) {}
 }
 
 // Static build at load — no forceUpdate (would crash during plugin init).
@@ -272,15 +504,22 @@ async function loadSubs(type, id, want) {
     iina.core.osd("No subtitles found");
     return;
   }
-  const dest = `@tmp/contentplay-${id.replace(/[^\w]+/g, "_")}-${want.code}.srt`;
+  const dest = `@tmp/tokkiplay-${id.replace(/[^\w]+/g, "_")}-${want.code}.srt`;
   await http.download(subs[0].url, dest);
   if (!canTouchPlayer()) return;
   mpv.command("sub-add", [iina.utils.resolvePath(dest), "select", `Subtitles (${want.code.toUpperCase()}, OpenSubtitles)`, want.code]);
-  log.log(`ContentPlay loaded ${want.code} subtitles for ${id}`);
+  log.log(`Tokki Play loaded ${want.code} subtitles for ${id}`);
 }
 
 event.on("mpv.file-loaded", () => {
   curNp = nowPlaying();
+  // Level B: force Russian audio track (or remembered studio) over container default
+  clearTimeout(audioApplyTimer);
+  try { applyRussianAudioTrack(false); } catch (e) {}
+  audioApplyTimer = setTimeout(() => {
+    try { applyRussianAudioTrack(true); } catch (e) {}
+  }, 650);
+
   // Restore position after a stream switch reloaded the same episode; otherwise
   // pick up where a previous session left off.
   if (pendingSeek) {
@@ -302,7 +541,7 @@ event.on("mpv.file-loaded", () => {
   if (!id) return;
   const want = subLang();
   if (hasSubsFor(want)) return;
-  loadSubs(lang.type, id, want).catch((e) => log.error("ContentPlay subtitles failed: " + e.message));
+  loadSubs(lang.type, id, want).catch((e) => log.error("Tokki Play subtitles failed: " + e.message));
 });
 
 // ---------------------------------------------------------------------------
@@ -472,7 +711,7 @@ function ensureOverlay() {
     overlay.loadFile("ui/overlay.html");
   } catch (e) {
     overlayLoaded = false;
-    log.error("ContentPlay overlay load failed: " + e.message);
+    log.error("Tokki Play overlay load failed: " + e.message);
     return;
   }
   setTimeout(onOverlayLoaded, 700); // fallback if plugin-overlay-loaded never fires
@@ -568,7 +807,7 @@ async function fetchLetterboxd(id) {
     const cnt = html.match(/"aggregateRating":\{[^}]*?"ratingCount":(\d+)/);
     const url = html.match(/<meta property="og:url" content="([^"]+)"/);
     return agg ? { rating: parseFloat(agg[1]), count: cnt ? parseInt(cnt[1], 10) : 0, url: url ? url[1] : "" } : null;
-  } catch (e) { log.log("ContentPlay letterboxd lookup failed: " + e.message); return null; }
+  } catch (e) { log.log("Tokki Play letterboxd lookup failed: " + e.message); return null; }
 }
 
 // IMDb's title suggestions (popularity-ranked, typo-tolerant) for the panel's
@@ -656,8 +895,9 @@ event.on("mpv.file-loaded", () => {
 // The window is closing: stop every pending timer and forget per-title data. Nothing
 // delayed may touch the player after this (see "Crash safety" at the top).
 function teardown(why) {
+  try { flushProgressNow(); } catch (e) {}
   closing = true; playerActive = false;
-  try { clearTimeout(infoTimer); clearTimeout(watchTimer); flushProgress(); } catch (e) {}
+  try { clearTimeout(infoTimer); clearTimeout(watchTimer); clearTimeout(audioApplyTimer); } catch (e) {}
   for (const k of Object.keys(markerCache)) delete markerCache[k];
   cacheClear();
   // The overlay lived in that window; if the player is ever reused, load it again.
@@ -676,7 +916,7 @@ event.on("mpv.pause.changed", () => {
 // ---------------------------------------------------------------------------
 // After ~1s paused, the overlay shows the title's summary, ratings (IMDb from
 // Cinemeta; Rotten Tomatoes with an OMDb key; Letterboxd for movies), cast and
-// crew, and a "More like this" row. It only appears for ContentPlay playlists
+// crew, and a "More like this" row. It only appears for Tokki Play playlists
 // (the stored subIds say which title/episode is playing). Ratings and
 // recommendations arrive after the first paint and refresh the open panel.
 const pauseInfo = { enabled: pref("pauseInfo", true) !== false, delayMs: 1100, readyMs: 200 };
@@ -798,7 +1038,7 @@ async function buildInfo(np, refresh) {
   vm.rows = baseRows();
   const omdb = (preferences.get("omdbApiKey") || "").trim();
   const rtHit = cget(`rt:${np.imdb}`);
-  if (!omdb && !rtHit) vm.note = "Add an OMDb key in ContentPlay settings to show Rotten Tomatoes.";
+  if (!omdb && !rtHit) vm.note = "Add an OMDb key in Tokki Play settings to show Rotten Tomatoes.";
   rebuild();
 
   // Extras run in the background (and come straight from the cache when fresh);
@@ -808,7 +1048,7 @@ async function buildInfo(np, refresh) {
     const o = await getJson(`https://www.omdbapi.com/?i=${np.imdb}&apikey=${encodeURIComponent(omdb)}`);
     const rt = ((o && o.Ratings) || []).find((x) => x.Source === "Rotten Tomatoes");
     return rt ? rt.Value : "";
-  }).then((rt) => { if (rt) { R.rt = rt; rebuild(); } }).catch((e) => log.log("ContentPlay omdb: " + e.message));
+  }).then((rt) => { if (rt) { R.rt = rt; rebuild(); } }).catch((e) => log.log("Tokki Play omdb: " + e.message));
   if (isMovie) cachedLetterboxd(np.imdb).then((r) => { if (r && r.rating) { R.lb = r.rating; rebuild(); } });
   if (ep && m.moviedb_id && (preferences.get("tmdbApiKey") || "").trim()) cached(`te:${m.moviedb_id}:${np.season}:${np.episode}`, async () => {
     const t = await tmdbReq(`/tv/${m.moviedb_id}/season/${np.season}/episode/${np.episode}`);
@@ -829,7 +1069,7 @@ async function buildInfo(np, refresh) {
   }).catch(() => {});
   cached(`r:${np.type}:${np.imdb}`, () => loadRecs(np, m, cm))
     .then((r) => { if (r && r.recs && r.recs.length) { vm.recs = r.recs; vm.recsTitle = r.title; refresh(); } })
-    .catch((e) => log.log("ContentPlay recs: " + e.message));
+    .catch((e) => log.log("Tokki Play recs: " + e.message));
   return vm;
 }
 
@@ -854,7 +1094,7 @@ async function loadRecs(np, m, cm) {
         } catch (e) { return null; }
       }))).filter(Boolean).slice(0, 6);
       if (out.length) return { recs: out, title: "More like this" };
-    } catch (e) { log.log("ContentPlay tmdb recs: " + e.message); }
+    } catch (e) { log.log("Tokki Play tmdb recs: " + e.message); }
   }
   const g = (m.genres || [])[0];
   if (!g) return { recs: [], title: "" };
@@ -871,7 +1111,7 @@ function scheduleInfo() {
   // a quick pause/unpause from flashing the panel. Not ready yet -> the usual delay.
   const np = nowPlaying();
   const ready = !!(np && infoCache[np.sid]);
-  infoTimer = setTimeout(() => { if (!canTouchPlayer()) return; showInfoNow().catch((e) => log.log("ContentPlay pause info: " + e.message)); }, ready ? pauseInfo.readyMs : pauseInfo.delayMs);
+  infoTimer = setTimeout(() => { if (!canTouchPlayer()) return; showInfoNow().catch((e) => log.log("Tokki Play pause info: " + e.message)); }, ready ? pauseInfo.readyMs : pauseInfo.delayMs);
 }
 // One build per episode, shared by the pause handler and the warm-up.
 const infoPending = {};
@@ -909,13 +1149,14 @@ function warmInfo() {
   if (!pauseInfo.enabled) return;
   const np = nowPlaying();
   if (!np) return;
-  getInfo(np).then((vm) => { pushPreload(np.sid); sendNowPlaying(vm); }).catch((e) => log.log("ContentPlay prefetch: " + e.message));
+  getInfo(np).then((vm) => { pushPreload(np.sid); sendNowPlaying(vm); }).catch((e) => log.log("Tokki Play prefetch: " + e.message));
 }
 
 // The playing title's cast & crew, for the sidebar's "Cast & crew" strip (always
 // clickable there, unlike the on-video panel). People come from the panel's rows.
 const PEOPLE_ROLES = /^(Director|Writer|Creator|Cast|Series cast|Guests)$/;
 let lastNowPlaying = null;
+let curTitleMeta = null;
 function sendNowPlaying(vm) {
   if (!vm) return;
   const people = [];
@@ -923,7 +1164,22 @@ function sendNowPlaying(vm) {
     if (!PEOPLE_ROLES.test(role)) continue;
     for (const name of String(names).split(", ")) if (name && !people.some((p) => p.name === name)) people.push({ name, role });
   }
-  lastNowPlaying = { title: vm.title, episode: vm.episode ? vm.episode.tag : "", genres: vm.genres || [], people };
+  const pos = mpv.getNumber("playlist-pos");
+  const src = sourceAt(pos);
+  const np = nowPlaying();
+  const mediaId = (src && src.mediaId) || (np && np.imdb) || "";
+  const year = (src && src.year) || ((String(vm.sub || "").match(/\d{4}/) || [])[0] || "");
+  curTitleMeta = { id: mediaId, title: vm.title, year };
+  lastNowPlaying = {
+    id: mediaId,
+    type: (src && src.type) || (np && np.type) || "movie",
+    title: vm.title,
+    poster: (src && src.poster) || "",
+    year,
+    episode: vm.episode ? vm.episode.tag : "",
+    genres: vm.genres || [],
+    people,
+  };
   if (sidebarLoaded) { try { sidebar.postMessage("nowPlaying", lastNowPlaying); } catch (e) {} }
 }
 // Plugins ▸ Download this: queue what's playing (with its alternates, the one
@@ -931,7 +1187,7 @@ function sendNowPlaying(vm) {
 function downloadCurrent() {
   const np = nowPlaying(), cur = streamsForCurrent(), lang = langFor();
   const osd = (m) => { try { core.osd(m); } catch (e) {} };
-  if (!np || !cur) { osd("Only ContentPlay streams can be downloaded"); return; }
+  if (!np || !cur) { osd("Only Tokki Play streams can be downloaded"); return; }
   if (/^\//.test(cur.list[0].u)) { osd("Already downloaded"); return; }
   const i = curIndex(cur.pos, cur.list.length);
   const alts = cur.list.slice(i).concat(cur.list.slice(0, i));
@@ -980,7 +1236,7 @@ function hideInfo() {
 // ---------------------------------------------------------------------------
 // Playback health: stream failover, next-episode pre-resolve, resume
 // ---------------------------------------------------------------------------
-// A debrid link can hang, stall or die. When a ContentPlay item stops making
+// A debrid link can hang, stall or die. When a Tokki Play item stops making
 // progress (or never opens), switch to the next ranked alternate and carry on from
 // the same spot, a few tries at most; an item that failed outright and was skipped
 // by mpv is retried the same way. A minute and a half before an episode ends, the
@@ -1086,21 +1342,80 @@ function preResolveNext() {
   try { iina.utils.exec("/usr/bin/curl", ["-s", "-o", "/dev/null", "-m", "20", "-r", "0-0", url]).catch(() => {}); } catch (e) {}
 }
 
-// Resume points: sid -> { t, d, at }. Only episodes/movies opened from ContentPlay,
-// only when meaningfully started and not nearly finished; capped and expired.
+// Resume & rich TorBox progress tracking
 const PROGRESS_KEY = "progress", PROGRESS_MAX = 40;
-let progress = null, progDirty = false, progSaved = 0;
+const PROGRESS_THROTTLE_MS = 5000;
+let progress = null, progDirty = false, progSaved = 0, lastGlobalProgAt = 0;
+let lastObservedTimePos = 0, lastObservedDur = 0;
+
 function progLoad() {
   if (!progress) { const p = parse(preferences.get(PROGRESS_KEY)); progress = p && typeof p === "object" ? p : {}; }
   return progress;
 }
+
+function buildProgressPayload(t, dur) {
+  if (!canTouchPlayer()) return null;
+  const pos = mpv.getNumber("playlist-pos");
+  const src = sourceAt(pos);
+  const np = curNp || nowPlaying();
+  const mediaId = (src && src.mediaId) || (np && np.imdb) || "";
+  if (!mediaId) return null;
+
+  const activeAudio = getActiveAudioTrack();
+  const sess = sessionAudioPref[mediaId];
+  const prefLang = (activeAudio && activeAudio.lang) || (sess && sess.lang) || (src && src.preferredAudioLang) || "rus";
+  const prefTitle = (activeAudio && activeAudio.title) || (sess && sess.title) || (src && src.preferredAudioTitle) || "";
+
+  return {
+    mediaId,
+    tmdbId: (src && src.tmdbId) || null,
+    type: (src && src.type) || (np && np.type) || "movie",
+    title: (src && src.title) || (lastNowPlaying && lastNowPlaying.title) || mediaId,
+    poster: (src && src.poster) || "",
+    year: (src && src.year) || "",
+    season: src && src.season != null ? src.season : (np ? np.season : null),
+    episode: src && src.episode != null ? src.episode : (np ? np.episode : null),
+    episodeTitle: (src && src.episodeTitle) || "",
+    positionSec: Math.max(0, Math.floor(t || 0)),
+    durationSec: Math.max(0, Math.floor(dur || 0)),
+    source: src && src.source ? src.source : null,
+    preferredAudioLang: prefLang,
+    preferredAudioTitle: prefTitle,
+    updatedAt: Date.now(),
+  };
+}
+
+function pushRichProgress(force) {
+  if (pref("resumeEnabled", true) === false) return;
+  const now = Date.now();
+  if (!force && now - lastGlobalProgAt < PROGRESS_THROTTLE_MS) return;
+  let t = 0, dur = 0;
+  try {
+    if (canTouchPlayer()) {
+      const nt = mpv.getNumber("time-pos"), nd = mpv.getNumber("duration");
+      if (isFinite(nt) && nt >= 0) t = nt;
+      if (isFinite(nd) && nd > 0) dur = nd;
+    }
+  } catch (e) {}
+  if (!(t > 0) && lastObservedTimePos > 0) t = lastObservedTimePos;
+  if (!(dur > 0) && lastObservedDur > 0) dur = lastObservedDur;
+  if (!(t > 0) && !(dur > 0)) return;
+  const payload = buildProgressPayload(t, dur);
+  if (!payload) return;
+  lastGlobalProgAt = now;
+  try { iina.global.postMessage("cp-progressUpdate", payload); } catch (e) {}
+}
+
 function noteProgress(np, t, dur) {
   if (pref("resumeEnabled", true) === false) return;
+  if (isFinite(t) && t >= 0) lastObservedTimePos = t;
+  if (isFinite(dur) && dur > 0) lastObservedDur = dur;
   if (!np || !(dur > 0) || !(t > 0)) return;
   const P = progLoad();
-  if (t > dur - 60 || t > dur * 0.93) { if (P[np.sid]) { delete P[np.sid]; progDirty = true; } }   // finished
-  else if (t > 45) { P[np.sid] = { t: Math.floor(t), d: Math.floor(dur), at: Date.now() }; progDirty = true; }
+  if (t > dur - 60 || t > dur * 0.93) { if (P[np.sid]) { delete P[np.sid]; progDirty = true; } }
+  else if (t > 5) { P[np.sid] = { t: Math.floor(t), d: Math.floor(dur), at: Date.now() }; progDirty = true; }
 }
+
 function flushProgress() {
   if (!progDirty) return;
   const P = progLoad(), now = Date.now();
@@ -1109,30 +1424,53 @@ function flushProgress() {
   try { preferences.set(PROGRESS_KEY, JSON.stringify(P)); preferences.sync(); } catch (e) {}
   progDirty = false; progSaved = now;
 }
+
+function flushProgressNow() {
+  flushProgress();
+  pushRichProgress(true);
+}
+
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-let resumeWant = null;   // { sid, t, at, tries } until playback is seen at the saved spot
+let resumeWant = null;
 function resumeIfSaved(np) {
   if (pref("resumeEnabled", true) === false) return;
-  const e = np && progLoad()[np.sid];
-  if (!e || !(e.t > 45) || Date.now() - e.at > 60 * DAY) return;
-  const target = Math.max(0, e.t - 5);
+  const pos = mpv.getNumber("playlist-pos");
+  const src = sourceAt(pos);
+  let targetSec = 0;
+
+  if (src && src.resumePositionSec > 0) {
+    targetSec = Number(src.resumePositionSec);
+    src.resumePositionSec = 0; // consume one-time playlist resume target
+  } else {
+    const e = np && progLoad()[np.sid];
+    if (e && e.t > 10 && Date.now() - e.at <= 60 * DAY) {
+      targetSec = Math.max(0, e.t);
+    } else if (np && latestGlobalState && latestGlobalState.progressByMedia) {
+      const gp = latestGlobalState.progressByMedia[np.imdb];
+      if (gp && !gp.completed && gp.positionSec > 10 && (np.type === "movie" || (gp.season === np.season && gp.episode === np.episode))) {
+        targetSec = gp.positionSec;
+      }
+    }
+  }
+
+  if (!(targetSec > 5)) return;
+  const target = Math.max(0, Math.floor(targetSec));
   mpv.command("seek", [String(target), "absolute"]);
-  resumeWant = { sid: np.sid, t: target, at: Date.now(), tries: 1 };
-  try { core.osd(`Resumed at ${clock(e.t)}`); } catch (er) {}
+  resumeWant = { sid: np ? np.sid : "", t: target, at: Date.now(), tries: 1 };
+  try { core.osd(`Продолжение с ${clock(target)}`); } catch (er) {}
 }
-// A seek right at file-loaded can be dropped (stream not seekable yet, or another
-// resume mechanism moving the position); check and repeat it a couple of times.
+
 function checkResume(t) {
   if (!resumeWant) return;
   const w = resumeWant;
-  if (!curNp || curNp.sid !== w.sid) { resumeWant = null; return; }
+  if (w.sid && (!curNp || curNp.sid !== w.sid)) { resumeWant = null; return; }
   if (t >= w.t - 3) { resumeWant = null; return; }
   if (Date.now() - w.at < 2500) return;
   if (w.tries >= 3) { resumeWant = null; return; }
   w.tries++; w.at = Date.now();
   mpv.command("seek", [String(w.t), "absolute"]);
 }
-// "S6E22 · resume 14:10" for the Recently played tiles.
+
 function withResume(list) {
   if (pref("resumeEnabled", true) === false) return list;
   const P = progLoad();
@@ -1151,17 +1489,15 @@ event.on("mpv.time-pos.changed", () => {
     if (played && isFinite(t)) { played.t = t; if (!played.dur) played.dur = dur || 0; }
     if (isFinite(t)) checkResume(t);
     noteProgress(curNp, t, dur);
-    if (progDirty && Date.now() - progSaved > 60000) flushProgress();
+    if (progDirty && Date.now() - progSaved > 15000) flushProgress();
+    pushRichProgress(false);
     if (dur > 0 && isFinite(t) && dur - t <= health.warmSecs) preResolveNext();
   } catch (e) {}
 });
-event.on("mpv.pause.changed", () => { if (mpv.getFlag("pause")) flushProgress(); });
-// end-file comes (in order) before the next file starts: forget the old file and watch
-// for the next one to open. A new file at the same position (another playlist) changes
-// neither playlist-pos nor anything else IINA reports, so this is the reliable signal.
-// If nothing follows (idle) or the window closes, the watch does nothing.
+event.on("mpv.pause.changed", () => { if (mpv.getFlag("pause")) flushProgressNow(); });
 event.on("mpv.end-file", () => {
-  flushProgress();
+  flushProgressNow();
+  lastObservedTimePos = 0; lastObservedDur = 0;
   loadedItem = false; loadedPos = -1; loadedPath = "";
   if (pref("failoverEnabled", true) === false) { disarm(); return; }
   arm(health.loadSecs, "didn't open");
@@ -1170,43 +1506,32 @@ event.on("mpv.end-file", () => {
 // ---------------------------------------------------------------------------
 // Sidebar tab — the same Discover/Search panel, inside the player window
 // ---------------------------------------------------------------------------
-// Declared in Info.json ("sidebarTab"). It loads ui/panel.html — the exact same
-// UI the standalone Search window uses — so there is one panel, not two. Playing
-// from here opens a fresh player, identical to the Search window; the streaming
-// flow is untouched.
-//
-// The webview speaks the surface-agnostic panel protocol: it posts "ready"/"open"
-// and listens for "state"/"status". We answer "ready" locally with state built
-// from preferences (a main entry can read them — no bus round-trip to stall), and
-// only "open" needs the global entry (to write the .m3u + spawn the player):
-//   ready -> push state locally
-//   open  -> cp-open (global) ; its cp-status/cp-state replies -> status/state
 let sidebarLoaded = false;
 
-// The panel's config/state. The standalone Search window gets this from the
-// global entry (global.buildState); the sidebar builds the same shape here from
-// preferences, because a main entry can read them directly — no message-bus
-// round-trip to stall. The two live in isolated JS contexts and can't share a
-// function, so this mirrors global.buildState(); keep them in step.
-const DEBRID_NAMES = {
-  realdebrid: "Real-Debrid", torbox: "TorBox", alldebrid: "AllDebrid", premiumize: "Premiumize",
-  debridlink: "Debrid-Link", offcloud: "Offcloud", easydebrid: "EasyDebrid", putio: "Put.io",
-};
 function sidebarState() {
-  const p = (preferences.get("debridProvider") || "").trim();
-  const provider = DEBRID_NAMES[p] ? p : "realdebrid";
-  let key = (preferences.get("debridApiKey") || "").trim();
-  if (!key && provider === "realdebrid") key = (preferences.get("rdApiKey") || "").trim();
+  if (latestGlobalState) return latestGlobalState;
+  const tbKey = (preferences.get("torboxApiKey") || "").trim()
+    || ((preferences.get("debridProvider") || "").trim() === "torbox" ? (preferences.get("debridApiKey") || "").trim() : "");
   let recent = [];
   try { const l = JSON.parse(preferences.get("recent") || "[]"); if (Array.isArray(l)) recent = withResume(l); } catch (e) {}
   return {
-    debridConfigured: !!key, debridKey: key, debridProvider: provider, debridName: DEBRID_NAMES[provider],
+    torboxConfigured: !!tbKey,
+    debridConfigured: !!tbKey,
+    debridProvider: "torbox",
+    debridName: "TorBox",
+    indexerMode: pref("indexerMode", "torrentio"),
+    jacredConfigured: !!(preferences.get("jacredUrl") || (pref("indexerMode", "") === "jacred" && preferences.get("indexerUrl"))),
+    prowlarrConfigured: !!(preferences.get("prowlarrUrl") || (pref("indexerMode", "") === "prowlarr" && preferences.get("indexerUrl"))),
     torrentioOptions: (preferences.get("torrentioOptions") || "").trim(),
-    preferredQuality: pref("preferredQuality", "720p"),
+    preferredQuality: pref("preferredQuality", "1080p"),
     downloadQuality: (preferences.get("downloadQuality") || "").trim(),
-    understoodLangs: pref("understoodLangs", "en,hi,te"),
-    audioPriority: pref("audioPriority", "orig,te,en"),
-    subtitleLangs: pref("subtitleLangs", "en"),
+    preferredLang: pref("preferredLang", "ru"),
+    langFallbackChain: pref("langFallbackChain", "ru,en,orig"),
+    streamFilterMode: pref("streamFilterMode", "ru_only_fallback"),
+    autoResume: pref("autoResume", true) !== false,
+    understoodLangs: pref("understoodLangs", "ru,en"),
+    audioPriority: pref("audioPriority", "ru,en,orig"),
+    subtitleLangs: pref("subtitleLangs", "ru,en"),
     discoverLang: (preferences.get("discoverLang") || "").trim(),
     tmdbApiKey: (preferences.get("tmdbApiKey") || "").trim(),
     omdbApiKey: (preferences.get("omdbApiKey") || "").trim(),
@@ -1218,25 +1543,26 @@ function sidebarState() {
     cinemetaUrl: (pref("cinemetaUrl", "https://v3-cinemeta.strem.io") || "").trim(),
     torrentioUrl: (pref("torrentioUrl", "https://torrentio.strem.fun") || "").trim(),
     recent: recent,
+    favorites: [],
+    watchLater: [],
+    continueWatching: [],
+    progressByMedia: {},
   };
 }
 
-// Post-open refresh from the global entry (updated Recently-played / status),
-// bound once. The initial state is pushed locally on the webview's "ready".
-iina.global.onMessage("cp-state", (d) => { try { sidebar.postMessage("state", d); } catch (e) {} });
-iina.global.onMessage("cp-status", (d) => { try { sidebar.postMessage("status", d); } catch (e) {} });
-// Download list updates (broadcast while anything is downloading) and replies.
+iina.global.onMessage("cp-state", (d) => {
+  latestGlobalState = d;
+  if (sidebarLoaded) { try { sidebar.postMessage("state", d); } catch (e) {} }
+});
+iina.global.onMessage("cp-status", (d) => { if (sidebarLoaded) { try { sidebar.postMessage("status", d); } catch (e) {} } });
+iina.global.onMessage("cp-searchStreamsResult", (d) => { if (sidebarLoaded) { try { sidebar.postMessage("searchStreamsResult", d); } catch (e) {} } });
+iina.global.onMessage("cp-playResult", (d) => { if (sidebarLoaded) { try { sidebar.postMessage("playResult", d); } catch (e) {} } });
+iina.global.onMessage("cp-resumeResult", (d) => { if (sidebarLoaded) { try { sidebar.postMessage("resumeResult", d); } catch (e) {} } });
 iina.global.onMessage("cp-downloads", (d) => {
   if (sidebarLoaded) { try { sidebar.postMessage("downloads", d); } catch (e) {} }
-  try { swapInDownloads(d); } catch (e) { log.log("ContentPlay download swap failed: " + e.message); }
+  try { swapInDownloads(d); } catch (e) { log.log("Tokki Play download swap failed: " + e.message); }
 });
 
-// A downloaded-season playlist (global.dlPlay) lists episodes that were still
-// downloading as stream links. As each download finishes, its entry, if not
-// yet playing, is swapped in place for the local file: append it, move it into
-// the slot, drop the stream entry. Positions stay the same, so subIds, resume
-// and next-episode still line up. The playing item is never touched; the stream
-// link stays first in line as a fallback.
 function swapInDownloads(list) {
   if (!canTouchPlayer() || !Array.isArray(list)) return;
   const file = currentM3u();
@@ -1251,12 +1577,12 @@ function swapInDownloads(list) {
     const path = done[lang.subIds[pos]];
     if (!path || mpv.getString(`playlist/${pos}/filename`) === path) continue;
     const old = streamsAt(pos) || [];
-    mpv.command("loadfile", [path, "append"]);                       // lands at `count`
-    mpv.command("playlist-move", [String(count), String(pos)]);      // into the slot; old -> pos + 1
+    mpv.command("loadfile", [path, "append"]);
+    mpv.command("playlist-move", [String(count), String(pos)]);
     mpv.command("playlist-remove", [String(pos + 1)]);
     if (streamsMemo[file]) streamsMemo[file][pos] = [{ u: path, l: "Downloaded" }].concat(old.filter((s) => s.u !== path));
     delete cursor[file + "#" + pos];
-    log.log(`ContentPlay: playlist item ${pos + 1} now plays the downloaded file`);
+    log.log(`Tokki Play: playlist item ${pos + 1} now plays the downloaded file`);
   }
 }
 iina.global.onMessage("cp-dlAdded", (d) => {
@@ -1266,28 +1592,33 @@ iina.global.onMessage("cp-dlAdded", (d) => {
 });
 
 function ensureSidebar() {
-  if (sidebarLoaded || !sidebar) { if (!sidebar) log.error("ContentPlay: iina.sidebar unavailable (sidebarTab in Info.json?)"); return; }
+  if (sidebarLoaded || !sidebar) { if (!sidebar) log.error("Tokki Play: iina.sidebar unavailable (sidebarTab in Info.json?)"); return; }
   sidebarLoaded = true;
   try {
     sidebar.loadFile("ui/panel.html");
-    log.log("ContentPlay sidebar loaded ui/panel.html");
+    log.log("Tokki Play sidebar loaded ui/panel.html");
   } catch (e) {
     sidebarLoaded = false;
-    log.error("ContentPlay sidebar load failed: " + e.message);
+    log.error("Tokki Play sidebar load failed: " + e.message);
     return;
   }
-  // loadFile() clears existing listeners, so (re)bind the webview handlers after.
   sidebar.onMessage("ready", () => {
-    log.log("ContentPlay sidebar webview ready → pushing state");
-    try { sidebar.postMessage("state", sidebarState()); } catch (e) { log.error("ContentPlay sidebar state push failed: " + e.message); }
+    log.log("Tokki Play sidebar webview ready → pushing state");
+    try { sidebar.postMessage("state", sidebarState()); } catch (e) { log.error("Tokki Play sidebar state push failed: " + e.message); }
+    try { iina.global.postMessage("cp-getState", {}); } catch (e) {}
     if (lastNowPlaying) { try { sidebar.postMessage("nowPlaying", lastNowPlaying); } catch (e) {} }
   });
   sidebar.onMessage("open", (payload) => {
     try { sidebar.postMessage("status", { message: "Opening in IINA…" }); } catch (e) {}
     try { iina.global.postMessage("cp-open", payload); } catch (e) {}
   });
-  // Letterboxd has no API and its pages send no CORS headers, so the webview
-  // can't read them; fetch here and send back just the rating (movies only).
+  sidebar.onMessage("searchStreams", (d) => { try { iina.global.postMessage("cp-searchStreams", d); } catch (e) {} });
+  sidebar.onMessage("playAuto", (d) => { try { iina.global.postMessage("cp-playAuto", d); } catch (e) {} });
+  sidebar.onMessage("resumeTitle", (d) => { try { iina.global.postMessage("cp-resumeTitle", d); } catch (e) {} });
+  sidebar.onMessage("toggleFavorite", (d) => { try { iina.global.postMessage("cp-toggleFavorite", d); } catch (e) {} });
+  sidebar.onMessage("toggleWatchLater", (d) => { try { iina.global.postMessage("cp-toggleWatchLater", d); } catch (e) {} });
+  sidebar.onMessage("removeProgress", (d) => { try { iina.global.postMessage("cp-removeProgress", d); } catch (e) {} });
+
   sidebar.onMessage("lbRating", async (d) => {
     const id = d && /^tt\d+$/.test(d.id || "") ? d.id : null;
     if (!id) return;
@@ -1302,13 +1633,9 @@ function ensureSidebar() {
     if (!d || !d.key) return;
     let msg;
     try { msg = { key: d.key, items: await imdbSuggest(d.q) }; }
-    catch (e) { log.log("ContentPlay IMDb search failed: " + e.message); msg = { key: d.key, failed: true }; }
+    catch (e) { log.log("Tokki Play IMDb search failed: " + e.message); msg = { key: d.key, failed: true }; }
     try { sidebar.postMessage("imdbSuggest", msg); } catch (e) {}
   });
-  // Persist a Discover choice (language) or the TMDB key. A main entry can write
-  // prefs directly; only these whitelisted keys are allowed.
-  // ✕ on a Recently played tile: forget the title (list + resume points, including
-  // this window's in-memory copy so a later save doesn't bring them back).
   sidebar.onMessage("removeRecent", (d) => {
     const id = d && d.id;
     if (!id) return;
@@ -1320,17 +1647,15 @@ function ensureSidebar() {
     for (const sid of Object.keys(P)) if (sid === id || sid.indexOf(id + ":") === 0) delete P[sid];
     progDirty = true;
     flushProgress();
+    try { iina.global.postMessage("cp-removeProgress", { mediaId: id }); } catch (e) {}
   });
   sidebar.onMessage("savePref", (d) => {
-    if (!d || (d.key !== "discoverLang" && d.key !== "tmdbApiKey")) return;
+    if (!d || (d.key !== "discoverLang" && d.key !== "tmdbApiKey" && d.key !== "streamFilterMode" && d.key !== "indexerMode")) return;
     try { preferences.set(d.key, typeof d.value === "string" ? d.value : ""); preferences.sync(); } catch (e) {}
   });
 }
 
-// Load it once the window exists (loadFile throws earlier, like the overlay),
-// with the first file-loaded as a harmless retry (ensureSidebar is idempotent).
-// Not auto-shown: the user opens the ContentPlay sidebar tab when they want it.
 event.on("iina.window-loaded", () => ensureSidebar());
 event.on("mpv.file-loaded", () => ensureSidebar());
 
-log.log("ContentPlay main entry ready.");
+log.log("Tokki Play main entry ready (TorBox Zero-P2P + RU Priority).");

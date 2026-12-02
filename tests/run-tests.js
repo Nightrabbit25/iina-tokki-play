@@ -1,0 +1,378 @@
+"use strict";
+
+const assert = require("assert");
+const storage = require("../lib/storage.js");
+const scorer = require("../lib/russian-scorer.js");
+const torbox = require("../lib/torbox.js");
+const indexers = require("../lib/indexers.js");
+
+let passed = 0;
+async function test(name, fn) {
+  try {
+    await fn();
+    passed++;
+    console.log("PASS:", name);
+  } catch (err) {
+    console.error("FAIL:", name);
+    console.error(err && err.stack ? err.stack : err);
+    process.exitCode = 1;
+  }
+}
+
+async function run() {
+  // 1. Storage tests
+  await test("storage: favorites, watchLater, progress, audio studio persistence", () => {
+    let disk = "";
+    const io = {
+      readText: () => disk,
+      writeText: (t) => { disk = t; },
+    };
+    const store1 = storage.createStore(io);
+    store1.load();
+
+    const favRes = store1.toggleFavorite({
+      mediaId: "tt0944947",
+      type: "series",
+      title: "Game of Thrones",
+      poster: "https://example.com/got.jpg",
+      year: "2011",
+      genres: ["Drama"],
+    });
+    assert.strictEqual(favRes.active, true);
+    assert.strictEqual(store1.isFavorite("tt0944947"), true);
+
+    const wlRes = store1.toggleWatchLater({
+      mediaId: "tt1375666",
+      type: "movie",
+      title: "Inception",
+      year: "2010",
+    });
+    assert.strictEqual(wlRes.active, true);
+
+    store1.saveProgress({
+      mediaId: "tt0944947",
+      type: "series",
+      title: "Game of Thrones",
+      season: 2,
+      episode: 4,
+      episodeTitle: "Garden of Bones",
+      positionSec: 1455,
+      durationSec: 3060,
+      source: {
+        provider: "torbox",
+        sourceIndexer: "jacred",
+        streamTitle: "Game of Thrones S02 1080p LostFilm",
+        infoHash: "ABCDEF0123456789ABCDEF0123456789ABCDEF01",
+        torrentId: 987654,
+        fileId: 4,
+        fileName: "GoT.S02E04.LostFilm.mkv",
+      },
+      preferredAudioLang: "rus",
+      preferredAudioTitle: "LostFilm",
+    });
+
+    // Reload from persisted JSON string
+    const store2 = storage.createStore(io);
+    assert.strictEqual(store2.isFavorite("tt0944947"), true);
+    assert.strictEqual(store2.isWatchLater("tt1375666"), true);
+    const prog = store2.getProgress("tt0944947");
+    assert.strictEqual(prog.season, 2);
+    assert.strictEqual(prog.episode, 4);
+    assert.strictEqual(prog.positionSec, 1455);
+    assert.strictEqual(prog.source.provider, "torbox");
+    assert.strictEqual(prog.source.sourceIndexer, "jacred");
+    assert.strictEqual(prog.source.torrentId, 987654);
+    assert.strictEqual(prog.source.fileId, 4);
+    assert.strictEqual(prog.source.infoHash, "abcdef0123456789abcdef0123456789abcdef01");
+    assert.strictEqual(prog.preferredAudioTitle, "LostFilm");
+
+    store2.updateAudioPreference("tt0944947", { lang: "rus", title: "HDRezka" });
+    assert.strictEqual(store2.getProgress("tt0944947").preferredAudioTitle, "HDRezka");
+  });
+
+  // 2. Russian scorer Level A: dub vs sub-only separation & Cyrillic non-penalty
+  await test("russian-scorer: dubs beat English and strictly beat Rus Sub only", () => {
+    const candidates = [
+      { title: "Show.S01E01.1080p.WEB-DL.ENG.mkv", infoHash: "a".repeat(40), seeders: 200, cachedOnTorBox: true },
+      { title: "Show.S01E01.1080p.JPN.Rus.Sub.mkv", infoHash: "b".repeat(40), seeders: 150, cachedOnTorBox: true },
+      { title: "Шоу.S01E01.1080p.WEB-DL.LostFilm.RUS.mkv", infoHash: "c".repeat(40), seeders: 50, cachedOnTorBox: true },
+      { title: "Show.S01E01.1080p.AniLibria.TV.mkv", infoHash: "d".repeat(40), seeders: 40, cachedOnTorBox: false },
+    ];
+
+    const subOnly = scorer.analyzeStreamAudio(candidates[1].title);
+    assert.strictEqual(subOnly.hasRussianAudio, false);
+    assert.strictEqual(subOnly.isRussianSubOnly, true);
+
+    const lf = scorer.analyzeStreamAudio(candidates[2].title);
+    assert.strictEqual(lf.hasRussianAudio, true);
+    assert.strictEqual(lf.studioName, "LostFilm");
+
+    const rankedAll = scorer.filterAndRankStreams(candidates, { streamFilterMode: "all", quality: "1080p" });
+    assert.strictEqual(rankedAll.streams[0].infoHash, "c".repeat(40));
+    assert.strictEqual(rankedAll.streams[1].infoHash, "d".repeat(40));
+    // Rus Sub MUST rank below Russian audio
+    const ruSubIndex = rankedAll.streams.findIndex((s) => s.infoHash === "b".repeat(40));
+    const ruDubIndex = rankedAll.streams.findIndex((s) => s.infoHash === "d".repeat(40));
+    assert.ok(ruSubIndex > ruDubIndex);
+
+    const ruOnly = scorer.filterAndRankStreams(candidates, { streamFilterMode: "ru_only_strict" });
+    assert.strictEqual(ruOnly.streams.length, 2);
+    assert.strictEqual(ruOnly.streams.some((s) => s.infoHash === "b".repeat(40)), false);
+
+    // Fallback when no Russian audio exists
+    const noRu = scorer.filterAndRankStreams([candidates[0], candidates[1]], { streamFilterMode: "ru_only_fallback" });
+    assert.strictEqual(noRu.fallbackUsed, true);
+    assert.strictEqual(noRu.streams.length, 2);
+  });
+
+  // 3. Multi-file season pack picker
+  await test("russian-scorer: selectVideoFile picks exact S02E04 and skips samples", () => {
+    const files = [
+      { id: 0, name: "Season 2/Sample.S02E04.mkv", size: 20000000 },
+      { id: 1, name: "Season 2/Show.S02E01.1080p.LostFilm.mkv", size: 1500000000 },
+      { id: 2, name: "Season 2/Show.S02E04.1080p.LostFilm.mkv", size: 1600000000 },
+      { id: 3, name: "Season 1/Show.S01E04.1080p.LostFilm.mkv", size: 1550000000 },
+    ];
+    const picked = scorer.selectVideoFile(files, { type: "series", season: 2, episode: 4 });
+    assert.ok(picked);
+    assert.strictEqual(picked.id, 2);
+  });
+
+  // 4. Level B: mpv track-list audio selection
+  await test("russian-scorer: pickBestAudioTrack overrides default EN/JP track with RU dub & honors saved studio", () => {
+    const tracks = [
+      { id: 1, type: "video", lang: "", title: "" },
+      { id: 2, type: "audio", lang: "eng", title: "English (Original)", default: true },
+      { id: 3, type: "audio", lang: "rus", title: "Комментарии режиссёра", default: false },
+      { id: 4, type: "audio", lang: "rus", title: "HDRezka Studio", default: false },
+      { id: 5, type: "audio", lang: "und", title: "LostFilm", default: false },
+    ];
+
+    const autoPick = scorer.pickBestAudioTrack(tracks, { fallbackChain: ["ru", "en", "orig"] });
+    assert.strictEqual(autoPick.track.id, 4); // Skips commentary (id 3), picks Russian studio over default ENG (id 2)
+
+    const savedPick = scorer.pickBestAudioTrack(tracks, {
+      preferredAudioTitle: "LostFilm",
+      preferredAudioLang: "rus",
+      fallbackChain: ["ru", "en", "orig"],
+    });
+    assert.strictEqual(savedPick.track.id, 5);
+  });
+
+  // 5. TorBox URL guard & Zero-P2P enforcement
+  await test("torbox: assertTorBoxHttpsUrl blocks magnet, .torrent, http, file", () => {
+    const isBlocked = (e) => e && e.code === "BLOCKED_P2P_URL";
+    assert.throws(() => torbox.assertTorBoxHttpsUrl("magnet:?xt=urn:btih:" + "a".repeat(40)), isBlocked);
+    assert.throws(() => torbox.assertTorBoxHttpsUrl("https://tracker.org/file.torrent"), isBlocked);
+    assert.throws(() => torbox.assertTorBoxHttpsUrl("http://cdn.torbox.app/video.mkv"), isBlocked);
+    assert.throws(() => torbox.assertTorBoxHttpsUrl("file:///tmp/movie.mkv"), isBlocked);
+    const ok = torbox.assertTorBoxHttpsUrl("https://store-01.torbox.app/dl/abc123/video.mkv");
+    assert.ok(ok.startsWith("https://"));
+  });
+
+  // 6. TorBox API full flow: cached, downloading-in-cloud (no P2P fallback), and resume refresh
+  await test("torbox: resolveReleaseToStream & refreshSavedSource", async () => {
+    const hashCached = "1".repeat(40);
+    const hashDownloading = "2".repeat(40);
+    let mylistItems = [
+      {
+        id: 555,
+        hash: hashDownloading,
+        name: "Uncached.Show",
+        download_state: "downloading",
+        download_present: false,
+        download_finished: false,
+        progress: 0.42,
+        files: [{ id: 0, name: "Show.S01E01.mkv", size: 1000 }],
+      },
+    ];
+
+    const client = torbox.createTorBoxClient({
+      sleep: () => Promise.resolve(),
+      httpGet: async (url) => {
+        if (url.includes("/torrents/checkcached")) {
+          return { statusCode: 200, data: { success: true, data: { [hashCached]: { name: "Cached.Show" } } } };
+        }
+        if (url.includes("/torrents/mylist")) {
+          const idMatch = url.match(/id=(\d+)/);
+          if (idMatch) {
+            const found = mylistItems.find((x) => x.id === Number(idMatch[1]));
+            return { statusCode: 200, data: { success: true, data: found || null } };
+          }
+          return { statusCode: 200, data: { success: true, data: mylistItems } };
+        }
+        if (url.includes("/torrents/requestdl")) {
+          return { statusCode: 200, data: { success: true, data: "https://cdn.torbox.app/stream/777/ep4.mkv?token=xyz" } };
+        }
+        throw new Error("Unexpected GET " + url);
+      },
+      postMultipart: async (url, opts) => {
+        assert.ok(url.endsWith("/torrents/createtorrent"));
+        assert.ok(opts.fields.magnet.includes(hashCached));
+        const created = {
+          id: 777,
+          hash: hashCached,
+          name: "Cached.Show",
+          download_state: "cached",
+          download_present: true,
+          download_finished: true,
+          progress: 1,
+          files: [
+            { id: 10, name: "Show.S01E03.mkv", short_name: "Show.S01E03.mkv", size: 1000000000 },
+            { id: 11, name: "Show.S01E04.mkv", short_name: "Show.S01E04.mkv", size: 1200000000 },
+          ],
+        };
+        mylistItems.push(created);
+        return { statusCode: 200, data: { success: true, data: { torrent_id: 777, hash: hashCached } } };
+      },
+    });
+
+    // Missing API key -> NO_API_KEY
+    await assert.rejects(
+      () => client.resolveReleaseToStream("", { infoHash: hashCached }, { type: "series", season: 1, episode: 4 }),
+      (e) => e.code === "NO_API_KEY"
+    );
+
+    // Downloading in cloud -> DOWNLOADING_IN_CLOUD, no P2P fallback
+    const dlRes = await client.resolveReleaseToStream(
+      "tb-key",
+      { infoHash: hashDownloading, sourceIndexer: "jacred", title: "Uncached" },
+      { type: "series", season: 1, episode: 1 }
+    );
+    assert.strictEqual(dlRes.ok, false);
+    assert.strictEqual(dlRes.status, "DOWNLOADING_IN_CLOUD");
+    assert.strictEqual(dlRes.url, undefined);
+
+    // Cached release -> TorBox HTTPS URL + exact source
+    const okRes = await client.resolveReleaseToStream(
+      "tb-key",
+      { infoHash: hashCached, sourceIndexer: "jacred", title: "Cached.Show.LostFilm" },
+      { type: "series", season: 1, episode: 4 }
+    );
+    assert.strictEqual(okRes.ok, true);
+    assert.strictEqual(okRes.url, "https://cdn.torbox.app/stream/777/ep4.mkv?token=xyz");
+    assert.strictEqual(okRes.source.torrentId, 777);
+    assert.strictEqual(okRes.source.fileId, 11);
+
+    // Resume refresh by saved torrentId & fileId
+    const refRes = await client.refreshSavedSource("tb-key", okRes.source, { type: "series", season: 1, episode: 4 });
+    assert.strictEqual(refRes.ok, true);
+    assert.strictEqual(refRes.url, "https://cdn.torbox.app/stream/777/ep4.mkv?token=xyz");
+  });
+
+  // 7. Indexers: Torrentio + JacRed + Prowlarr combined + base32 magnet + checkCached
+  await test("indexers: combined search dedupes, parses base32 magnets, marks TorBox cache", async () => {
+    const hashHex = "0123456789abcdef0123456789abcdef01234567";
+    const realB32 = "MFRGGZDFMZTWQ2LKNNWG23TPOBYXE43U"; // 32-char valid base32 SHA-1
+    const expectedFromB32 = torbox.base32ToHex(realB32);
+    assert.strictEqual(expectedFromB32.length, 40);
+
+    const mockHttpGet = async (url) => {
+      if (url.includes("torrentio.strem.fun")) {
+        return {
+          statusCode: 200,
+          data: {
+            streams: [
+              { name: "Torrentio\n1080p", title: "Movie.2024.1080p.ENG\n👤 50 💾 2.1 GB ⚙️ YTS", infoHash: hashHex },
+            ],
+          },
+        };
+      }
+      if (url.includes("/api/v1.0/torrents")) {
+        return {
+          statusCode: 200,
+          data: [
+            {
+              tracker: "rutor",
+              title: "Фильм (2024) Дубляж RHS 1080p",
+              size: 4200000000,
+              sid: 95,
+              magnet: "magnet:?xt=urn:btih:" + realB32,
+            },
+          ],
+        };
+      }
+      if (url.includes("/api/v1/search")) {
+        return {
+          statusCode: 200,
+          data: [
+            {
+              title: "Фильм (2024) Дубляж RHS 1080p",
+              protocol: "torrent",
+              infoHash: expectedFromB32,
+              magnetUrl: "magnet:?xt=urn:btih:" + expectedFromB32,
+              size: 4200000000,
+              seeders: 110,
+              indexer: "RuTracker",
+            },
+          ],
+        };
+      }
+      if (url.includes("checkcached")) {
+        return { statusCode: 200, data: { success: true, data: { [expectedFromB32]: { name: "cached" } } } };
+      }
+      throw new Error("Unexpected URL: " + url);
+    };
+
+    const tbClient = torbox.createTorBoxClient({
+      httpGet: mockHttpGet,
+      postMultipart: async () => ({ statusCode: 200, data: { success: true, data: {} } }),
+    });
+
+    const res = await indexers.searchAllIndexers(
+      { httpGet: mockHttpGet, torboxClient: tbClient },
+      {
+        torboxApiKey: "tb-key",
+        indexerMode: "combined",
+        torrentioUrl: "https://torrentio.strem.fun",
+        jacredUrl: "http://127.0.0.1:9117",
+        prowlarrUrl: "http://127.0.0.1:9696",
+        prowlarrApiKey: "pr-key",
+        streamFilterMode: "all",
+        preferredQuality: "1080p",
+      },
+      { mediaId: "tt1234567", type: "movie", title: "Movie", originalTitle: "Movie", year: "2024" }
+    );
+
+    assert.strictEqual(res.errors.length, 0);
+    assert.strictEqual(res.streams.length, 2); // JacRed + Prowlarr deduped into 1!
+    assert.strictEqual(res.streams[0].infoHash, expectedFromB32);
+    assert.strictEqual(res.streams[0].cachedOnTorBox, true);
+    assert.strictEqual(res.streams[0].isRussianAudio, true);
+    assert.strictEqual(res.streams[0].seeders, 110);
+    // Ensure NO direct playable URL is ever returned by indexers
+    res.streams.forEach((s) => assert.strictEqual(s.url, undefined));
+  });
+
+  // 8. UTF-16 surrogate pair safety for Torrentio emoji titles
+  await test("torbox & indexers: emoji titles crossing index 120 and lone surrogates do not throw URIError", async () => {
+    const hash = "a".repeat(40);
+    const emojiEdgeTitle = "a".repeat(119) + "🇷🇺🇬🇧👤💾⚙️\uD83D";
+    const magnet = torbox.buildMagnetFromHash(hash, emojiEdgeTitle);
+    assert.ok(magnet.startsWith("magnet:?xt=urn:btih:" + hash + "&dn="));
+    // Decoding dn must succeed cleanly without URIError
+    const dn = decodeURIComponent(magnet.split("&dn=")[1]);
+    assert.ok(dn.length > 0);
+
+    const streams = await indexers.searchTorrentio(
+      async () => ({
+        statusCode: 200,
+        data: {
+          streams: [
+            { name: "Torrentio\n1080p", title: "a".repeat(110) + "🇷🇺👤 45 💾 2.5 GB ⚙️ RuTracker", infoHash: hash },
+          ],
+        },
+      }),
+      { torrentioUrl: "https://torrentio.strem.fun" },
+      { mediaId: "tt0944947", type: "series", season: 1, episode: 1 }
+    );
+    assert.strictEqual(streams.length, 1);
+    assert.strictEqual(streams[0].infoHash, hash);
+  });
+
+  if (!process.exitCode) {
+    console.log("\nAll " + passed + " test suites passed!");
+  }
+}
+
+run();
