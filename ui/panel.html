@@ -111,20 +111,16 @@
       .board .msg.err { color: var(--err); }
       .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 12px; }
       .tile { display: flex; flex-direction: column; gap: 6px; cursor: pointer; }
-      .tile .poster { position: relative; width: 100%; aspect-ratio: 2 / 3; border-radius: 9px; overflow: hidden; background: var(--panel-hi); border: 1px solid var(--border); transition: border-color .12s; }
+      .tile .poster { position: relative; isolation: isolate; width: 100%; aspect-ratio: 2 / 3; border-radius: 9px; overflow: hidden; background: var(--panel-hi); border: 1px solid var(--border); transition: border-color .12s; }
       .tile .poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
       .tile .poster .ph { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 26px; color: var(--faint); }
-      .tile .poster .tag { position: absolute; top: 6px; left: 6px; font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 5px; background: rgba(0,0,0,.66); color: #fff; letter-spacing: .03em; }
+      .tile .poster .tag { position: absolute; z-index: 3; top: 6px; left: 6px; font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 5px; background: rgba(0,0,0,.66); color: #fff; letter-spacing: .03em; }
       .tile:hover .poster { border-color: var(--accent); }
       /* Remove-from-Recently-played button: shown on hover (and keyboard focus). */
-      .tile .rm { position: absolute; z-index: 60; top: 6px; right: 6px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.72); color: #fff; font-size: 12px; line-height: 22px; text-align: center; cursor: pointer; opacity: 0; transition: opacity .12s, background .12s; }
+      .tile .rm { position: absolute; z-index: 3; top: 6px; right: 6px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.72); color: #fff; font-size: 11px; line-height: 20px; text-align: center; cursor: pointer; opacity: 0; transition: opacity .12s, background .12s; }
       .tile:hover .rm, .tile .rm:focus-visible { opacity: 1; }
       .tile .rm:hover { background: rgba(0,0,0,.92); }
-      /* Download: ⬇ on a movie poster (hover), and its state once queued. */
-      .tile .dl { position: absolute; z-index: 60; right: 6px; bottom: 6px; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.72); color: #fff; font-size: 13px; line-height: 26px; text-align: center; cursor: pointer; opacity: 0; transition: opacity .12s, background .12s; }
-      .tile:hover .dl, .tile .dl:focus-visible { opacity: 1; }
-      .tile .dl:hover { background: var(--accent); }
-      .tile .dls { position: absolute; left: 6px; bottom: 6px; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: rgba(0,0,0,.72); color: #fff; }
+      .tile .dls { position: absolute; z-index: 3; left: 6px; bottom: 6px; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: rgba(0,0,0,.72); color: #fff; }
       .tile .dls:empty { display: none; }
       .tile .dls.done { background: #1f7a3a; }
       .tile .t { font-size: 12px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -143,7 +139,7 @@
 
       /* Hover card for Discover tiles and episode rows. Floats over the panel and
          never takes the pointer, so moving the mouse can't make it flicker. */
-      .hcard { position: fixed; z-index: 50; width: 300px; max-width: calc(100vw - 16px); pointer-events: none; background: var(--panel-hi); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 32px rgba(0,0,0,.38); overflow: hidden; animation: hcin .12s ease-out; }
+      .hcard { position: fixed; z-index: 200; width: 300px; max-width: calc(100vw - 16px); pointer-events: none; background: var(--panel-hi); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 32px rgba(0,0,0,.38); overflow: hidden; animation: hcin .12s ease-out; }
       @keyframes hcin { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
       .hc-img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: var(--panel); }
       .hc-body { padding: 10px 12px 11px; }
@@ -184,42 +180,78 @@
       .tab:hover { background: var(--panel-hi); color: var(--text); }
       .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
       .tab .cnt { font-size: 10.5px; opacity: .85; }
-      .tile .qacts { position: absolute; z-index: 60; top: 6px; right: 6px; display: flex; gap: 4px; opacity: 0; transition: opacity .12s; }
+      .tile .qacts { position: absolute; z-index: 3; top: 6px; right: 6px; display: flex; gap: 3px; opacity: 0; transition: opacity .12s; }
       .tile:hover .qacts, .tile .qacts:focus-within, .tile .qacts.has-active { opacity: 1; }
-      .tile.has-rm .qacts { right: 32px; }
-      .tile .qbtn { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.72); color: #fff; font-size: 11px; line-height: 22px; text-align: center; cursor: pointer; }
+      .tile.has-rm .qacts { right: 29px; }
+      .tile .qbtn { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.72); color: #fff; font-size: 10px; line-height: 20px; text-align: center; cursor: pointer; }
       .tile .qbtn:hover { background: var(--accent); }
       .tile .qbtn.on { background: #d9822b; color: #fff; }
       .tile .qbtn.on.wl { background: #2a6ddb; }
-      .tile .pick { position: absolute; z-index: 60; right: 36px; bottom: 6px; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.72); color: #fff; font-size: 12px; line-height: 26px; text-align: center; cursor: pointer; opacity: 0; transition: opacity .12s, background .12s; }
-      .tile:hover .pick, .tile .pick:focus-visible { opacity: 1; }
-      .tile .pick:hover { background: var(--accent); }
-      .tile .progbadge { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 46px); font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 5px; background: rgba(20,20,24,.84); color: #ffd79c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .tile .progbadge { position: absolute; z-index: 3; left: 6px; bottom: 6px; max-width: calc(100% - 12px); font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 5px; background: rgba(20,20,24,.84); color: #ffd79c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .cw-row { display: flex; gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
       .cw-row img, .cw-row .noimg { width: 44px; height: 64px; object-fit: cover; border-radius: 6px; flex: none; background: var(--panel-hi); display: flex; align-items: center; justify-content: center; }
       .cw-row .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
       .cw-row .nm { font-weight: 650; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .cw-row .sub { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .cw-row .acts { display: flex; gap: 6px; align-items: center; flex: none; }
-      .st-row { display: flex; flex-direction: column; gap: 6px; background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; cursor: pointer; transition: border-color .12s, background .12s; }
-      .st-row:hover { border-color: var(--accent); background: var(--panel-hi); }
-      .st-row .st-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-      .st-row .st-title { font-size: 12.5px; font-weight: 600; line-height: 1.35; word-break: break-word; }
-      .st-row .st-badges { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+      /* Movie Detail Page (#movieView) */
+      .mv-hero { position: relative; border-radius: 12px; overflow: hidden; background: var(--panel); border: 1px solid var(--border); margin-bottom: 12px; }
+      .mv-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .28; filter: blur(1px); pointer-events: none; }
+      .mv-grad { position: relative; z-index: 1; display: flex; gap: 14px; padding: 14px; background: linear-gradient(180deg, rgba(28,28,30,.35) 0%, rgba(28,28,30,.88) 100%); }
+      @media (prefers-color-scheme: light) {
+        .mv-grad { background: linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.92) 100%); }
+      }
+      .mv-poster { width: 92px; height: 138px; object-fit: cover; border-radius: 8px; flex: none; background: var(--panel-hi); border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+      .mv-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+      .mv-info h1 { margin: 0; font-size: 17px; line-height: 1.2; }
+      .mv-orig { font-size: 11.5px; color: var(--muted); }
+      .mv-tagline { font-size: 11.5px; font-style: italic; color: var(--muted); }
+      .mv-meta { font-size: 12px; color: var(--muted); }
+      .mv-ratings { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+      .mv-desc { font-size: 12.5px; line-height: 1.5; color: var(--text); margin: 0 0 10px; }
+      .mv-sec { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+      .mv-sec h2 { margin: 0 0 8px; }
+
+      /* Clean Stream Filter Toolbar & Redesigned Stream Cards */
+      .st-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+      .st-pillgroup { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+      .fpill { background: var(--panel); color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
+      .fpill:hover { background: var(--panel-hi); color: var(--text); }
+      .fpill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .st-card { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; cursor: pointer; transition: border-color .12s, background .12s; }
+      .st-card:hover { border-color: var(--accent); background: var(--panel-hi); }
+      .st-qcol { flex: none; width: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+      .st-qbadge { width: 100%; text-align: center; font-size: 11px; font-weight: 700; padding: 4px 0; border-radius: 6px; background: var(--badge); color: var(--badge-text); }
+      .st-qbadge.q-4k { background: #4a2a6b; color: #edd7ff; }
+      .st-qbadge.q-1080 { background: #1c446e; color: #cbe6ff; }
+      .st-qbadge.q-720 { background: #26483b; color: #c7f0df; }
+      .st-hdr { font-size: 9.5px; font-weight: 700; color: #ffd79c; letter-spacing: .03em; }
+      .st-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+      .st-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .st-voice { font-size: 13px; font-weight: 650; color: var(--text); }
+      .st-voice.ru { color: #6ee7a8; }
+      .st-voice.sub { color: #ffd79c; }
+      .st-tech { font-size: 10.5px; font-weight: 600; color: var(--muted); background: var(--panel-hi); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; }
+      .st-meta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
       .sbadge { font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--badge); color: var(--badge-text); }
-      .sbadge.ru { background: #1d4d32; color: #b7f5cf; }
-      .sbadge.subonly { background: #4a3518; color: #ffd79c; }
       .sbadge.tb-ok { background: #1f4e7a; color: #c7e5ff; }
       .sbadge.tb-cloud { background: var(--panel-hi); color: var(--muted); border: 1px solid var(--border); }
+      .st-raw { font-size: 11px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .st-play { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
       @media (prefers-color-scheme: light) {
-        .sbadge.ru { background: #dcf5e6; color: #165b33; }
-        .sbadge.subonly { background: #fff1d6; color: #7a4a00; }
+        .st-qbadge.q-4k { background: #efe0ff; color: #53208a; }
+        .st-qbadge.q-1080 { background: #dceeff; color: #154a7a; }
+        .st-qbadge.q-720 { background: #dcf5e6; color: #165b33; }
+        .st-hdr { color: #8a5000; }
+        .st-voice.ru { color: #157343; }
+        .st-voice.sub { color: #8a5000; }
         .sbadge.tb-ok { background: #ddeeff; color: #154a7a; }
       }
       .np-acts { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
 
       /* Footer: status, progress and cancel. Errors can be expanded into a log. */
-      #footer { position: fixed; left: 0; right: 0; bottom: 0; background: var(--footer); border-top: 1px solid var(--border); }
+      #footer { position: fixed; z-index: 150; left: 0; right: 0; bottom: 0; background: var(--footer); border-top: 1px solid var(--border); }
       #bar { height: 2px; background: var(--accent); width: 0; transition: width .2s; }
       .footrow { display: flex; align-items: center; gap: 8px; padding: 6px 12px; min-height: 34px; }
       #status { flex: 1; min-width: 0; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -268,6 +300,55 @@
       <div id="watchLaterView" class="grid hidden"></div>
     </div>
 
+    <div id="movieView" class="hidden">
+      <div class="back"><button class="ghost" id="movieBack">‹ Назад</button></div>
+      <div class="mv-hero">
+        <img id="movieBackdrop" class="mv-backdrop hidden" alt="" />
+        <div class="mv-grad">
+          <img id="moviePoster" class="mv-poster hidden" alt="" />
+          <div class="mv-info">
+            <h1 id="movieTitle"></h1>
+            <div id="movieOrigTitle" class="mv-orig hidden"></div>
+            <div id="movieTagline" class="mv-tagline hidden"></div>
+            <div id="movieMeta" class="mv-meta"></div>
+            <div id="movieRatings" class="mv-ratings"></div>
+            <div id="movieGenres" class="genres"></div>
+          </div>
+        </div>
+      </div>
+      <div class="rowbtns">
+        <button id="movieResumeBtn" class="hidden">▶ Продолжить</button>
+        <button id="moviePlayBestBtn">▶ Смотреть</button>
+        <button id="movieDlBtn" class="ghost">⬇ Скачать</button>
+        <button id="movieFavBtn" class="ghost">★ Избранное</button>
+        <button id="movieWlBtn" class="ghost">🕒 Смотреть позже</button>
+      </div>
+      <p id="movieDesc" class="mv-desc"></p>
+      <div id="moviePeople" class="people"></div>
+
+      <div id="movieStreamsSection" class="mv-sec">
+        <h2>Выбор озвучки и трекера (TorBox)</h2>
+        <div id="movieStreamsNotice" class="warn hidden"></div>
+        <div class="st-filters">
+          <div class="st-pillgroup" id="mvAudioPills">
+            <button class="fpill" data-audio="ru">🇷🇺 Только RU</button>
+            <button class="fpill active" data-audio="all">Все озвучки</button>
+          </div>
+          <div class="st-pillgroup" id="mvQualPills">
+            <button class="fpill active" data-q="all">Все</button>
+            <button class="fpill" data-q="2160p">4K</button>
+            <button class="fpill" data-q="1080p">1080p</button>
+            <button class="fpill" data-q="720p">720p</button>
+          </div>
+          <button class="fpill" id="mvCacheToggle">⚡ Только кэш</button>
+          <button class="fpill" id="mvStreamsRefresh" title="Обновить список раздач">↻</button>
+        </div>
+        <div class="st-filters" id="mvTrackerPills"></div>
+        <div id="movieStreamsSummary" class="dlsum"></div>
+        <div id="movieStreamsList" class="list"></div>
+      </div>
+    </div>
+
     <div id="seriesView" class="hidden">
       <div class="back"><button class="ghost" id="back">‹ Back</button></div>
       <div class="hero">
@@ -296,11 +377,21 @@
       <div class="back"><button class="ghost" id="streamsBack">‹ Back</button></div>
       <h1 id="streamsTitle">Выбор потока (TorBox)</h1>
       <div id="streamsNotice" class="warn hidden"></div>
-      <div class="dlbar">
-        <button class="ghost mini" id="stFilterRu">Только RU озвучка</button>
-        <button class="ghost mini" id="stFilterAll">Все потоки</button>
-        <button class="ghost mini" id="stRefresh">↻ Обновить</button>
+      <div class="st-filters">
+        <div class="st-pillgroup">
+          <button class="fpill" id="stFilterRu">🇷🇺 Только RU</button>
+          <button class="fpill active" id="stFilterAll">Все озвучки</button>
+        </div>
+        <div class="st-pillgroup" id="stQualPills">
+          <button class="fpill active" data-q="all">Все</button>
+          <button class="fpill" data-q="2160p">4K</button>
+          <button class="fpill" data-q="1080p">1080p</button>
+          <button class="fpill" data-q="720p">720p</button>
+        </div>
+        <button class="fpill" id="stCacheToggle">⚡ Только кэш</button>
+        <button class="fpill" id="stRefresh">↻ Обновить</button>
       </div>
+      <div class="st-filters" id="stTrackerPills"></div>
       <div id="streamsSummary" class="dlsum"></div>
       <div id="streamsList" class="list"></div>
     </div>
@@ -421,6 +512,7 @@
       function show(v) {
         if (v !== view) { prevView = view; view = v; }
         $("searchView").classList.toggle("hidden", v !== "search");
+        $("movieView").classList.toggle("hidden", v !== "movie");
         $("seriesView").classList.toggle("hidden", v !== "series");
         $("streamsView").classList.toggle("hidden", v !== "streams");
         $("downloadsView").classList.toggle("hidden", v !== "downloads");
@@ -763,21 +855,13 @@
           getJSON(CINEMETA() + "/meta/movie/" + id + ".json")
             .then(function (d) { return (d && d.meta) || {}; })
             .catch(function () { return {}; })
-            .then(function (m) { playMovie({ id: id, type: "movie", name: m.name || id, poster: m.poster || "", releaseInfo: m.releaseInfo || m.year || "" }); });
+            .then(function (m) { openMovieDetail({ id: id, type: "movie", name: m.name || id, poster: m.poster || "", releaseInfo: m.releaseInfo || m.year || "", genres: m.genres || [] }); });
         });
       }
 
       function openMeta(m) {
-        var prog = m && m.id ? getMediaProg(m.id) : null;
-        if (m.type === "movie") {
-          if (prog && !prog.completed && prog.positionSec > 5 && CONFIG.autoResume) {
-            resumeMediaViaTorBox(m.id, m);
-          } else {
-            playMovie(m);
-          }
-        } else {
-          loadMeta(m.id);
-        }
+        if (m.type === "movie") openMovieDetail(m);
+        else loadMeta(m.id);
       }
 
       // ---- hover cards ------------------------------------------------------
@@ -957,7 +1041,7 @@
         var tile = document.createElement("div");
         tile.className = "tile" + (removable ? " has-rm" : "");
         if (isMovie && m.id) tile.dataset.sid = m.id;
-        tile.title = isMovie ? "Play movie" : "Show episodes";
+        tile.title = isMovie ? "Подробнее о фильме" : "Открыть сериал";
         var poster = m.poster
           ? '<img src="' + escapeHtml(m.poster) + '" alt="" loading="lazy" />'
           : '<div class="ph" aria-hidden="true">' + (isMovie ? "🎬" : "📺") + "</div>";
@@ -981,7 +1065,7 @@
           "</div>" +
           (removable ? '<button class="rm" type="button" title="Удалить" aria-label="Remove ' + escapeHtml(m.name) + '">✕</button>' : "") +
           (progText ? '<span class="progbadge">' + escapeHtml(progText) + "</span>" : "") +
-          (isMovie ? '<span class="dls"></span><button class="pick" type="button" title="Выбрать поток в TorBox">⚡</button><button class="dl" type="button" title="Download" aria-label="Download ' + escapeHtml(m.name) + '">⬇</button>' : "") + "</div>" +
+          (isMovie ? '<span class="dls"></span>' : "") + "</div>" +
           '<div class="t">' + escapeHtml(m.name) + "</div>" +
           '<div class="y">' + escapeHtml([m.releaseInfo, (m.genres || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ")) + "</div>";
         tile.addEventListener("click", function () { pickMeta(m); });
@@ -1001,23 +1085,6 @@
         });
 
         if (isMovie) {
-          var pickBtn = tile.querySelector(".pick");
-          pickBtn.addEventListener("mouseenter", function (e) { e.stopPropagation(); hcHide(); });
-          pickBtn.addEventListener("click", function (e) {
-            e.stopPropagation();
-            withImdb(m, function () {
-              var ent = movieEntry(m);
-              openStreamsPicker(ent, [ent], movieRecent(m), ent.label || m.name, 0);
-            });
-          });
-          var dlb = tile.querySelector(".dl");
-          dlb.addEventListener("mouseenter", function (e) { e.stopPropagation(); hcHide(); });
-          dlb.addEventListener("click", function (e) {
-            e.stopPropagation();
-            var d = m.id && dlBySid[m.id];
-            if (d && d.status !== "failed" && d.status !== "missing") { openDownloads(); return; }
-            withImdb(m, function () { tile.dataset.sid = m.id; downloadMovie(m); });
-          });
           markTile(tile);
         }
         if (removable) {
@@ -1672,10 +1739,437 @@
 
       function entrySid(e) { return e.type === "movie" ? e.id : e.id + ":" + e.season + ":" + e.episode; }
 
-      var pickerCtx = null; // { targetEntry, entries, recentItem, playlistName, resumePositionSec, returnView, filterRuOnly, allStreams, streams, notice, cloudCandidate }
+      // ---- Shared Stream Filter & Redesigned Release Card Renderer ----
+      function releaseDisplay(c) {
+        if (c && c.display) return c.display;
+        var text = String((c && c.title) || "");
+        var q = (text.match(/\b(2160p|4k|1080p|720p|480p)\b/i) || [])[1] || "HD";
+        return {
+          qualityLabel: /2160p|4k/i.test(q) ? "4K" : q.toLowerCase(),
+          hdrLabel: /dolby|dovi|\bdv\b/i.test(text) ? "DV" : /hdr/i.test(text) ? "HDR" : "",
+          sourceType: "",
+          codecLabel: "",
+          audioChannels: "",
+          voiceTitle: c && c.isRussianAudio ? "Русская озвучка" : c && c.isRussianSubOnly ? "Только русские субтитры" : "Оригинал",
+          voiceKind: c && c.isRussianAudio ? "ru_vo" : c && c.isRussianSubOnly ? "ru_sub" : "orig",
+          trackerClean: (c && (c.tracker || c.sourceIndexer)) || "TorBox",
+          sizeLabel: c && c.sizeBytes ? fmtBytes(c.sizeBytes) : "",
+          cleanFileName: Array.from(text).slice(0, 90).join(""),
+        };
+      }
+
+      function applyStreamFilters(allStreams, fState) {
+        return (allStreams || []).filter(function (c) {
+          if (fState.audio === "ru" && !c.isRussianAudio) return false;
+          if (fState.quality && fState.quality !== "all") {
+            var q = (c.quality || "").toLowerCase();
+            var dQ = releaseDisplay(c).qualityLabel;
+            if (fState.quality === "2160p" && q !== "2160p" && dQ !== "4K") return false;
+            else if (fState.quality !== "2160p" && q !== fState.quality && dQ !== fState.quality) return false;
+          }
+          if (fState.cachedOnly && !c.cachedOnTorBox) return false;
+          if (fState.tracker && fState.tracker !== "all") {
+            if (releaseDisplay(c).trackerClean !== fState.tracker) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderTrackerPills(box, allStreams, activeTracker, onPick) {
+        if (!box) return;
+        box.innerHTML = "";
+        var counts = {};
+        var order = [];
+        (allStreams || []).forEach(function (c) {
+          var tr = releaseDisplay(c).trackerClean;
+          if (!tr) return;
+          if (!counts[tr]) { counts[tr] = 0; order.push(tr); }
+          counts[tr]++;
+        });
+        if (order.length <= 1) return;
+        function addPill(val, label) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "fpill" + (activeTracker === val ? " active" : "");
+          b.textContent = label;
+          b.addEventListener("click", function () { onPick(val); });
+          box.appendChild(b);
+        }
+        addPill("all", "Все трекеры");
+        order.forEach(function (tr) { addPill(tr, tr + " (" + counts[tr] + ")"); });
+      }
+
+      function renderReleaseCards(box, list, emptyHtml, onPick) {
+        box.innerHTML = "";
+        if (!list.length) {
+          box.innerHTML = '<div class="empty">' + emptyHtml + "</div>";
+          return;
+        }
+        list.forEach(function (c) {
+          var d = releaseDisplay(c);
+          var card = document.createElement("div");
+          card.className = "st-card";
+          card.title = c.title || "";
+
+          var qCls = d.qualityLabel === "4K" ? "q-4k" : d.qualityLabel === "1080p" ? "q-1080" : d.qualityLabel === "720p" ? "q-720" : "";
+          var vCls = (d.voiceKind === "ru_dub" || d.voiceKind === "ru_vo") ? "ru" : d.voiceKind === "ru_sub" ? "sub" : "";
+          var vIcon = (d.voiceKind === "ru_dub" || d.voiceKind === "ru_vo") ? "🇷🇺 " : d.voiceKind === "ru_sub" ? "💬 " : d.voiceKind === "en" ? "🇬🇧 " : "";
+
+          var techTags = [d.sourceType, d.codecLabel, d.audioChannels].filter(Boolean).map(function (t) {
+            return '<span class="st-tech">' + escapeHtml(t) + "</span>";
+          }).join("");
+
+          var metaHtml = '<span class="sbadge">' + escapeHtml(d.trackerClean) + "</span>";
+          if (d.sizeLabel) metaHtml += '<span class="sbadge">' + escapeHtml(d.sizeLabel) + "</span>";
+          if (c.seeders > 0) metaHtml += '<span class="sbadge">👤 ' + c.seeders + "</span>";
+          metaHtml += '<span class="sbadge ' + (c.cachedOnTorBox ? "tb-ok" : "tb-cloud") + '">' +
+            (c.cachedOnTorBox ? "⚡ TorBox Кэш" : "☁️ В облако TorBox") + "</span>";
+
+          card.innerHTML =
+            '<div class="st-qcol">' +
+              '<span class="st-qbadge ' + qCls + '">' + escapeHtml(d.qualityLabel) + "</span>" +
+              (d.hdrLabel ? '<span class="st-hdr">' + escapeHtml(d.hdrLabel) + "</span>" : "") +
+            "</div>" +
+            '<div class="st-main">' +
+              '<div class="st-head"><span class="st-voice ' + vCls + '">' + escapeHtml(vIcon + d.voiceTitle) + "</span>" + techTags + "</div>" +
+              '<div class="st-meta">' + metaHtml + "</div>" +
+              (d.cleanFileName ? '<div class="st-raw">' + escapeHtml(d.cleanFileName) + "</div>" : "") +
+            "</div>" +
+            '<button class="st-play" type="button" title="Смотреть через TorBox">▶</button>';
+
+          card.addEventListener("click", function () { onPick(c); });
+          box.appendChild(card);
+        });
+      }
+
+      // ---- Rich Movie Detail Page (#movieView) ----
+      var movieCtx = null; // { seq, item, details, allStreams, ruCount, loadingStreams, notice, filters }
+
+      function refreshMovieButtons() {
+        if (!movieCtx || !movieCtx.item) return;
+        var m = movieCtx.item;
+        var prog = m.id ? getMediaProg(m.id) : null;
+        var resBtn = $("movieResumeBtn");
+        if (prog && !prog.completed && prog.positionSec > 5) {
+          resBtn.classList.remove("hidden");
+          resBtn.textContent = "▶ Продолжить с " + fmtClock(prog.positionSec);
+          resBtn.title = [prog.preferredAudioTitle ? "Озвучка: " + prog.preferredAudioTitle : "", prog.source && prog.source.streamTitle ? prog.source.streamTitle : ""].filter(Boolean).join(" · ");
+          resBtn.disabled = !!job;
+        } else {
+          resBtn.classList.add("hidden");
+        }
+        $("moviePlayBestBtn").disabled = !!job;
+        var dl = m.id && dlBySid[m.id];
+        if (dl && dl.status === "done") {
+          $("movieDlBtn").textContent = "✓ Скачан (Играть)";
+        } else if (dl && (dl.status === "downloading" || dl.status === "queued")) {
+          $("movieDlBtn").textContent = "⬇ Загрузка " + dlPct(dl) + "%";
+        } else {
+          $("movieDlBtn").textContent = "⬇ Скачать";
+        }
+        $("movieFavBtn").textContent = isFav(m.id) ? "★ В избранном" : "☆ В избранное";
+        $("movieWlBtn").textContent = isWl(m.id) ? "🕒 В списке" : "🕒 Смотреть позже";
+      }
+
+      function renderMovieViewDetails() {
+        if (!movieCtx) return;
+        var d = movieCtx.details;
+        $("movieTitle").textContent = d.title || movieCtx.item.name || movieCtx.item.id;
+        if (d.originalTitle && d.originalTitle !== d.title) {
+          $("movieOrigTitle").textContent = d.originalTitle;
+          $("movieOrigTitle").classList.remove("hidden");
+        } else {
+          $("movieOrigTitle").classList.add("hidden");
+        }
+        if (d.tagline) {
+          $("movieTagline").textContent = "«" + d.tagline + "»";
+          $("movieTagline").classList.remove("hidden");
+        } else {
+          $("movieTagline").classList.add("hidden");
+        }
+        var metaBits = [d.year, d.runtime, d.countries, d.cert].filter(Boolean);
+        $("movieMeta").textContent = metaBits.join(" · ");
+
+        var chips = [];
+        if (d.tmdbRating) chips.push(chip("ep", "TMDB", d.tmdbRating, "/ 10"));
+        if (d.imdbRating) chips.push(chip("imdb", "IMDb", d.imdbRating));
+        if (d.rtRating) chips.push(chip("rt", "Rotten Tomatoes", d.rtRating));
+        if (d.lbRating) chips.push(chip("lb", "Letterboxd", Number(d.lbRating).toFixed(1), "/ 5"));
+        $("movieRatings").innerHTML = chips.join("");
+
+        $("movieGenres").innerHTML = (d.genres || []).slice(0, 5).map(function (g) {
+          return '<span class="genre">' + escapeHtml(g) + "</span>";
+        }).join("");
+
+        var posterEl = $("moviePoster");
+        if (d.poster) { posterEl.src = d.poster; posterEl.classList.remove("hidden"); }
+        else posterEl.classList.add("hidden");
+
+        var bgEl = $("movieBackdrop");
+        if (d.backdrop) { bgEl.src = d.backdrop; bgEl.classList.remove("hidden"); }
+        else bgEl.classList.add("hidden");
+
+        $("movieDesc").textContent = d.overview || (movieCtx.loadingMeta ? "Загрузка описания и рейтингов…" : "Описание отсутствует.");
+        peopleChips($("moviePeople"), d.people || []);
+        refreshMovieButtons();
+      }
+
+      function renderMovieStreams() {
+        if (!movieCtx) return;
+        var f = movieCtx.filters;
+        var noticeEl = $("movieStreamsNotice");
+        if (movieCtx.notice) {
+          noticeEl.textContent = movieCtx.notice;
+          noticeEl.classList.remove("hidden");
+        } else {
+          noticeEl.classList.add("hidden");
+        }
+
+        Array.prototype.forEach.call(document.querySelectorAll("#mvAudioPills .fpill"), function (b) {
+          b.classList.toggle("active", b.dataset.audio === f.audio);
+        });
+        Array.prototype.forEach.call(document.querySelectorAll("#mvQualPills .fpill"), function (b) {
+          b.classList.toggle("active", b.dataset.q === f.quality);
+        });
+        $("mvCacheToggle").classList.toggle("active", !!f.cachedOnly);
+
+        renderTrackerPills($("mvTrackerPills"), movieCtx.allStreams, f.tracker, function (tr) {
+          movieCtx.filters.tracker = tr;
+          renderMovieStreams();
+        });
+
+        var box = $("movieStreamsList");
+        if (movieCtx.loadingStreams) {
+          $("movieStreamsSummary").textContent = "Поиск раздач и проверка кэша TorBox…";
+          box.innerHTML = '<div class="empty">Ищем озвучки и проверяем кэш TorBox…</div>';
+          return;
+        }
+
+        var list = applyStreamFilters(movieCtx.allStreams, f);
+        $("movieStreamsSummary").textContent = "Показано: " + list.length + " из " + (movieCtx.allStreams || []).length + " · Русских: " + (movieCtx.ruCount || 0);
+
+        var emptyMsg = (movieCtx.allStreams || []).length
+          ? "По выбранным фильтрам ничего не найдено. Сбросьте фильтр качества, трекера или кэша."
+          : "Раздачи не найдены.";
+        renderReleaseCards(box, list, emptyMsg, function (c) {
+          var m = movieCtx.item;
+          var ent = movieEntry(m);
+          var prog = getMediaProg(m.id);
+          var resumeSec = (prog && !prog.completed && prog.positionSec > 5 && CONFIG.autoResume) ? prog.positionSec : 0;
+          playEntriesViaTorBox(ent.label, [ent], movieRecent(m), {
+            preferredCandidate: c,
+            resumePositionSec: resumeSec,
+            onCloudPending: function (res) {
+              if (!movieCtx) return;
+              movieCtx.notice = res.message + " (Нажмите «↻» через несколько секунд)";
+              renderMovieStreams();
+            }
+          });
+        });
+      }
+
+      function fetchMovieStreams() {
+        if (!movieCtx) return;
+        var ctx = movieCtx;
+        if (!CONFIG.torboxConfigured) {
+          ctx.loadingStreams = false;
+          ctx.notice = "Укажите TorBox API Token в Settings ▸ Plugins ▸ Tokki Play для поиска и запуска потоков.";
+          renderMovieStreams();
+          return;
+        }
+        ctx.loadingStreams = true;
+        ctx.notice = "";
+        renderMovieStreams();
+        var d = ctx.details;
+        bridgeCall("searchStreams", {
+          media: {
+            mediaId: ctx.item.id,
+            type: "movie",
+            title: d.originalTitle || d.title || ctx.item.name,
+            originalTitle: d.originalTitle || "",
+            ruTitle: d.ruTitle || "",
+            year: d.year || ctx.item.releaseInfo || "",
+          }
+        }).then(function (res) {
+          if (movieCtx !== ctx) return;
+          ctx.loadingStreams = false;
+          if (!res || !res.ok) {
+            ctx.notice = (res && res.message) || "Ошибка поиска раздач";
+            renderMovieStreams();
+            return;
+          }
+          ctx.allStreams = res.allStreams || res.streams || [];
+          ctx.ruCount = res.ruCount || 0;
+          if (res.fallbackUsed && ctx.filters.audio === "ru" && ctx.ruCount === 0) {
+            ctx.filters.audio = "all";
+            ctx.notice = "Раздач с русской озвучкой не найдено — показаны доступные потоки.";
+          }
+          if (res.errors && res.errors.length && !ctx.allStreams.length) {
+            ctx.notice = res.errors.join("; ");
+          }
+          renderMovieStreams();
+        }).catch(function (err) {
+          if (movieCtx !== ctx) return;
+          ctx.loadingStreams = false;
+          ctx.notice = err.message;
+          renderMovieStreams();
+        });
+      }
+
+      function openMovieDetail(m) {
+        var seq = Date.now() + Math.random();
+        var ctx = movieCtx = {
+          seq: seq,
+          item: Object.assign({}, m),
+          loadingMeta: true,
+          loadingStreams: true,
+          allStreams: [],
+          ruCount: 0,
+          notice: "",
+          filters: {
+            audio: CONFIG.streamFilterMode !== "all" && (CONFIG.streamFilterMode === "ru_only_strict") ? "ru" : "all",
+            quality: "all",
+            cachedOnly: false,
+            tracker: "all",
+          },
+          details: {
+            title: m.name || m.id,
+            originalTitle: "",
+            ruTitle: "",
+            tagline: "",
+            year: (String(m.releaseInfo || "").match(/\d{4}/) || [""])[0],
+            runtime: "",
+            countries: "",
+            cert: "",
+            genres: (m.genres || []).slice(),
+            poster: m.poster || "",
+            backdrop: "",
+            overview: "",
+            tmdbRating: "",
+            imdbRating: "",
+            rtRating: "",
+            lbRating: null,
+            people: [],
+          },
+        };
+        show("movie");
+        renderMovieViewDetails();
+        renderMovieStreams();
+
+        var imdbId = m.id;
+        var cineP = getJSON(CINEMETA() + "/meta/movie/" + encodeURIComponent(imdbId) + ".json").catch(function () { return null; });
+        var tmdbIdP = (m._tmdb && m._tmdb.id)
+          ? Promise.resolve(m._tmdb.id)
+          : cineP.then(function (cd) {
+              var cid = cd && cd.meta && cd.meta.moviedb_id;
+              if (cid) return cid;
+              if (!tmdbUsable()) return null;
+              return tmdbGet("/find/" + encodeURIComponent(imdbId) + "?external_source=imdb_id")
+                .then(function (fr) { return fr && fr.movie_results && fr.movie_results[0] ? fr.movie_results[0].id : null; })
+                .catch(function () { return null; });
+            });
+
+        var tmdbP = tmdbUsable()
+          ? tmdbIdP.then(function (tid) {
+              if (!tid) return null;
+              return tmdbGet("/movie/" + tid + "?language=ru-RU&append_to_response=credits,release_dates").then(function (ru) {
+                if (ru && ru.overview) return { ru: ru, en: null };
+                return tmdbGet("/movie/" + tid).then(function (en) { return { ru: ru, en: en }; }).catch(function () { return { ru: ru, en: null }; });
+              }).catch(function () { return null; });
+            })
+          : Promise.resolve(null);
+
+        Promise.all([cineP, tmdbP]).then(function (pair) {
+          if (movieCtx !== ctx) return;
+          ctx.loadingMeta = false;
+          var cd = pair[0] && pair[0].meta;
+          var tdPair = pair[1];
+          var td = tdPair && tdPair.ru;
+          var tdEn = tdPair && tdPair.en;
+          var d = ctx.details;
+
+          if (cd) {
+            if (!d.title && cd.name) d.title = cd.name;
+            if (!d.originalTitle && cd.name) d.originalTitle = cd.name;
+            if (!d.poster && cd.poster) d.poster = cd.poster;
+            if (cd.background) d.backdrop = cd.background;
+            if (cd.releaseInfo || cd.year) d.year = String(cd.releaseInfo || cd.year).slice(0, 9);
+            if (cd.runtime) d.runtime = cd.runtime;
+            if (cd.country) d.countries = cd.country;
+            if (cd.imdbRating) d.imdbRating = cd.imdbRating;
+            if (Array.isArray(cd.genres) && cd.genres.length) d.genres = cd.genres;
+            if (cd.description) d.overview = cd.description;
+            var cPeople = [];
+            (cd.director || []).slice(0, 2).forEach(function (n) { cPeople.push({ name: n, role: "Режиссёр" }); });
+            (cd.writer || []).slice(0, 2).forEach(function (n) { cPeople.push({ name: n, role: "Сценарий" }); });
+            (cd.cast || []).slice(0, 6).forEach(function (n) { cPeople.push({ name: n, role: "Cast" }); });
+            d.people = cPeople;
+          }
+
+          if (td) {
+            if (td.title) { d.ruTitle = td.title; d.title = td.title; }
+            if (td.original_title) d.originalTitle = td.original_title;
+            if (td.tagline) d.tagline = td.tagline;
+            if (td.overview) d.overview = td.overview;
+            else if (tdEn && tdEn.overview) d.overview = tdEn.overview;
+            if (td.poster_path) d.poster = "https://image.tmdb.org/t/p/w342" + td.poster_path;
+            if (td.backdrop_path) d.backdrop = "https://image.tmdb.org/t/p/w780" + td.backdrop_path;
+            if (td.release_date) d.year = String(td.release_date).slice(0, 4);
+            if (td.runtime) d.runtime = td.runtime + " мин";
+            if (td.vote_average > 0) d.tmdbRating = Number(td.vote_average).toFixed(1);
+            if (Array.isArray(td.genres) && td.genres.length) d.genres = td.genres.map(function (g) { return g.name; });
+            if (Array.isArray(td.production_countries) && td.production_countries.length) {
+              d.countries = td.production_countries.slice(0, 2).map(function (c) { return c.iso_3166_1 || c.name; }).join(", ");
+            }
+            var rDates = td.release_dates && td.release_dates.results;
+            if (Array.isArray(rDates)) {
+              var relRu = rDates.find(function (r) { return r.iso_3166_1 === "RU"; }) || rDates.find(function (r) { return r.iso_3166_1 === "US"; });
+              var certObj = relRu && Array.isArray(relRu.release_dates) && relRu.release_dates.find(function (x) { return x.certification; });
+              if (certObj) d.cert = certObj.certification;
+            }
+            if (td.credits) {
+              var tPeople = [];
+              (td.credits.crew || []).filter(function (c) { return c.job === "Director"; }).slice(0, 2).forEach(function (c) { tPeople.push({ name: c.name, role: "Режиссёр" }); });
+              (td.credits.crew || []).filter(function (c) { return c.department === "Writing"; }).slice(0, 2).forEach(function (c) {
+                if (!tPeople.some(function (x) { return x.name === c.name; })) tPeople.push({ name: c.name, role: "Сценарий" });
+              });
+              (td.credits.cast || []).slice(0, 8).forEach(function (c) { tPeople.push({ name: c.name, role: "Cast" }); });
+              if (tPeople.length) d.people = tPeople;
+            }
+            ctx.item.tmdbId = td.id;
+            ctx.item.name = d.title;
+            ctx.item.poster = d.poster;
+            ctx.item.releaseInfo = d.year;
+            ctx.item.genres = d.genres;
+          }
+
+          renderMovieViewDetails();
+          fetchMovieStreams();
+        });
+
+        // Async Letterboxd & OMDb Rotten Tomatoes ratings
+        new Promise(function (res) {
+          lbWait[imdbId] = res;
+          whenBridge(function (b) { b.postMessage("lbRating", { id: imdbId }); });
+          setTimeout(function () { if (lbWait[imdbId] === res) { delete lbWait[imdbId]; res(null); } }, 12000);
+        }).then(function (r) {
+          if (movieCtx === ctx && r && r.rating) { ctx.details.lbRating = r.rating; renderMovieViewDetails(); }
+        });
+
+        if (CONFIG.omdbApiKey) {
+          getJSON("https://www.omdbapi.com/?i=" + encodeURIComponent(imdbId) + "&apikey=" + encodeURIComponent(CONFIG.omdbApiKey)).then(function (od) {
+            if (movieCtx !== ctx) return;
+            var rt = ((od && od.Ratings) || []).find(function (x) { return x.Source === "Rotten Tomatoes"; });
+            if (rt) { ctx.details.rtRating = rt.Value; renderMovieViewDetails(); }
+          }).catch(function () {});
+        }
+      }
+
+      var pickerCtx = null; // { targetEntry, entries, recentItem, playlistName, resumePositionSec, returnView, filters, allStreams, ruCount, notice }
 
       function renderStreamsList() {
         if (!pickerCtx) return;
+        var f = pickerCtx.filters;
         var noticeEl = $("streamsNotice");
         if (pickerCtx.notice) {
           noticeEl.textContent = pickerCtx.notice;
@@ -1684,68 +2178,49 @@
           noticeEl.classList.add("hidden");
         }
 
-        $("stFilterRu").classList.toggle("ghost", !pickerCtx.filterRuOnly);
-        $("stFilterAll").classList.toggle("ghost", !!pickerCtx.filterRuOnly);
+        $("stFilterRu").classList.toggle("active", f.audio === "ru");
+        $("stFilterAll").classList.toggle("active", f.audio !== "ru");
+        Array.prototype.forEach.call(document.querySelectorAll("#stQualPills .fpill"), function (b) {
+          b.classList.toggle("active", b.dataset.q === f.quality);
+        });
+        $("stCacheToggle").classList.toggle("active", !!f.cachedOnly);
 
-        var sourceList = pickerCtx.filterRuOnly
-          ? (pickerCtx.allStreams || []).filter(function (s) { return s.isRussianAudio; })
-          : (pickerCtx.allStreams || []);
+        renderTrackerPills($("stTrackerPills"), pickerCtx.allStreams, f.tracker, function (tr) {
+          pickerCtx.filters.tracker = tr;
+          renderStreamsList();
+        });
 
+        var box = $("streamsList");
+        if (pickerCtx.loading) {
+          $("streamsSummary").textContent = "Поиск раздач и проверка кэша TorBox…";
+          box.innerHTML = '<div class="empty">Поиск раздач и проверка кэша TorBox…</div>';
+          return;
+        }
+
+        var sourceList = applyStreamFilters(pickerCtx.allStreams, f);
         var sumBits = [];
-        sumBits.push("Найдено: " + (pickerCtx.allStreams || []).length);
+        sumBits.push("Показано: " + sourceList.length + " из " + (pickerCtx.allStreams || []).length);
         sumBits.push("С русской озвучкой: " + (pickerCtx.ruCount || 0));
         if (pickerCtx.resumePositionSec > 0) sumBits.push("Возобновление с " + fmtClock(pickerCtx.resumePositionSec));
         $("streamsSummary").textContent = sumBits.join(" · ");
 
-        var box = $("streamsList");
-        box.innerHTML = "";
-        if (pickerCtx.loading) {
-          box.innerHTML = '<div class="empty">Поиск раздач и проверка кэша TorBox…</div>';
-          return;
-        }
-        if (!sourceList.length) {
-          box.innerHTML = '<div class="empty">Подходящих раздач не найдено.' +
-            (pickerCtx.filterRuOnly && (pickerCtx.allStreams || []).length ? '<br>Нажмите «Все потоки», чтобы показать оригинальные/субтитры.' : "") +
-            "</div>";
-          return;
-        }
-
-        sourceList.forEach(function (c) {
-          var row = document.createElement("div");
-          row.className = "st-row";
-          var badgesHtml = "";
-          (c.badges || []).forEach(function (b) {
-            var cls = "sbadge";
-            if (b.indexOf("🇷🇺") === 0) cls += " ru";
-            else if (b.indexOf("Только RU субтитры") >= 0) cls += " subonly";
-            badgesHtml += '<span class="' + cls + '">' + escapeHtml(b) + "</span>";
-          });
-          badgesHtml += '<span class="sbadge ' + (c.cachedOnTorBox ? "tb-ok" : "tb-cloud") + '">' +
-            (c.cachedOnTorBox ? "⚡ TorBox Кэш" : "☁️ В облако TorBox") + "</span>";
-          badgesHtml += '<span class="sbadge">' + escapeHtml(c.sourceIndexer || "indexer") + (c.tracker ? " · " + escapeHtml(c.tracker) : "") + "</span>";
-          if (c.seeders > 0) badgesHtml += '<span class="sbadge">👤 ' + c.seeders + "</span>";
-
-          row.innerHTML =
-            '<div class="st-top"><div class="st-title">' + escapeHtml(c.title || c.infoHash) + "</div></div>" +
-            '<div class="st-badges">' + badgesHtml + "</div>";
-
-          row.addEventListener("click", function () {
-            pickerCtx.cloudCandidate = c;
-            playEntriesViaTorBox(
-              pickerCtx.playlistName,
-              pickerCtx.entries,
-              pickerCtx.recentItem,
-              {
-                preferredCandidate: c,
-                resumePositionSec: pickerCtx.resumePositionSec || 0,
-                onCloudPending: function (res) {
-                  pickerCtx.notice = res.message + " (Нажмите «↻ Обновить» или кликните раздачу повторно через несколько секунд)";
-                  renderStreamsList();
-                }
+        var emptyMsg = (pickerCtx.allStreams || []).length
+          ? "По выбранным фильтрам ничего не найдено. Нажмите «Все озвучки» или сбросьте фильтр качества/трекера."
+          : "Подходящих раздач не найдено.";
+        renderReleaseCards(box, sourceList, emptyMsg, function (c) {
+          playEntriesViaTorBox(
+            pickerCtx.playlistName,
+            pickerCtx.entries,
+            pickerCtx.recentItem,
+            {
+              preferredCandidate: c,
+              resumePositionSec: pickerCtx.resumePositionSec || 0,
+              onCloudPending: function (res) {
+                pickerCtx.notice = res.message + " (Нажмите «↻ Обновить» или кликните раздачу повторно через несколько секунд)";
+                renderStreamsList();
               }
-            );
-          });
-          box.appendChild(row);
+            }
+          );
         });
       }
 
@@ -1760,8 +2235,13 @@
           recentItem: recentItem,
           playlistName: playlistName,
           resumePositionSec: Number(resumePositionSec) || 0,
-          returnView: view === "series" ? "series" : "search",
-          filterRuOnly: CONFIG.streamFilterMode !== "all",
+          returnView: view === "series" ? "series" : view === "movie" ? "movie" : "search",
+          filters: {
+            audio: CONFIG.streamFilterMode !== "all" ? "ru" : "all",
+            quality: "all",
+            cachedOnly: false,
+            tracker: "all",
+          },
           allStreams: [],
           ruCount: 0,
           loading: true,
@@ -1801,8 +2281,8 @@
           }
           pickerCtx.allStreams = res.allStreams || res.streams || [];
           pickerCtx.ruCount = res.ruCount || 0;
-          if (res.fallbackUsed && pickerCtx.filterRuOnly && pickerCtx.ruCount === 0) {
-            pickerCtx.filterRuOnly = false;
+          if (res.fallbackUsed && pickerCtx.filters.audio === "ru" && pickerCtx.ruCount === 0) {
+            pickerCtx.filters.audio = "all";
             if (!pickerCtx.notice) pickerCtx.notice = "Релизов с русской озвучкой не найдено — показаны доступные потоки по fallback.";
           }
           if (res.errors && res.errors.length && !pickerCtx.allStreams.length) {
@@ -2025,6 +2505,7 @@
         $("dlOpen").title = active ? active + " downloading" : "Downloads";
         Array.prototype.forEach.call(document.querySelectorAll(".tile[data-sid]"), markTile);
         Array.prototype.forEach.call(document.querySelectorAll(".ep .dl[data-sid]"), markEpisode);
+        if (view === "movie") refreshMovieButtons();
         if (view === "downloads") renderDownloads();
       }
       function markTile(tile) {
@@ -2033,7 +2514,7 @@
         var st = d && d.status;
         badge.className = "dls" + (st === "done" ? " done" : "");
         badge.textContent = st === "done" ? "✓ Downloaded" : st === "downloading" ? "⬇ " + dlPct(d) + "%" : st === "queued" ? "⬇ Waiting" : st === "paused" ? "⬇ Paused" : "";
-        btn.title = !st || st === "failed" || st === "missing" ? "Download" : "Open Downloads";
+        if (btn) btn.title = !st || st === "failed" || st === "missing" ? "Download" : "Open Downloads";
       }
       function markEpisode(btn) {
         var d = dlBySid[btn.dataset.sid], st = d && d.status;
@@ -2162,6 +2643,75 @@
       });
       $("tmdbKey").addEventListener("keydown", function (e) { if (e.key === "Enter") $("tmdbSave").click(); });
       $("back").addEventListener("click", goBack);
+      $("movieBack").addEventListener("click", function () {
+        movieCtx = null;
+        goBack();
+      });
+      $("movieResumeBtn").addEventListener("click", function () {
+        if (movieCtx && movieCtx.item && movieCtx.item.id) resumeMediaViaTorBox(movieCtx.item.id, movieCtx.item);
+      });
+      $("moviePlayBestBtn").addEventListener("click", function () {
+        if (!movieCtx || !movieCtx.item) return;
+        var m = movieCtx.item;
+        var ent = movieEntry(m);
+        if (movieCtx.details) {
+          ent.originalTitle = movieCtx.details.originalTitle || "";
+          ent.ruTitle = movieCtx.details.ruTitle || "";
+        }
+        var prog = getMediaProg(m.id);
+        var resumeSec = (prog && !prog.completed && prog.positionSec > 5 && CONFIG.autoResume) ? prog.positionSec : 0;
+        var list = applyStreamFilters(movieCtx.allStreams, movieCtx.filters);
+        var best = list[0] || (movieCtx.allStreams || [])[0] || null;
+        playEntriesViaTorBox(ent.label, [ent], movieRecent(m), {
+          preferredCandidate: best,
+          resumePositionSec: resumeSec,
+          onCloudPending: function (res) {
+            if (!movieCtx) return;
+            movieCtx.notice = res.message + " (Нажмите «↻» через несколько секунд)";
+            renderMovieStreams();
+          }
+        });
+      });
+      $("movieDlBtn").addEventListener("click", function () {
+        if (!movieCtx || !movieCtx.item) return;
+        var m = movieCtx.item;
+        var d = m.id && dlBySid[m.id];
+        if (d && d.status !== "failed" && d.status !== "missing") {
+          if (d.status === "done") dlAct(d.id, "play");
+          else openDownloads();
+          return;
+        }
+        downloadMovie(m);
+      });
+      $("movieFavBtn").addEventListener("click", function () {
+        if (movieCtx && movieCtx.item) toggleFavorite(movieCtx.item);
+      });
+      $("movieWlBtn").addEventListener("click", function () {
+        if (movieCtx && movieCtx.item) toggleWatchLater(movieCtx.item);
+      });
+      Array.prototype.forEach.call(document.querySelectorAll("#mvAudioPills .fpill"), function (b) {
+        b.addEventListener("click", function () {
+          if (!movieCtx) return;
+          movieCtx.filters.audio = b.dataset.audio;
+          renderMovieStreams();
+        });
+      });
+      Array.prototype.forEach.call(document.querySelectorAll("#mvQualPills .fpill"), function (b) {
+        b.addEventListener("click", function () {
+          if (!movieCtx) return;
+          movieCtx.filters.quality = b.dataset.q;
+          renderMovieStreams();
+        });
+      });
+      $("mvCacheToggle").addEventListener("click", function () {
+        if (!movieCtx) return;
+        movieCtx.filters.cachedOnly = !movieCtx.filters.cachedOnly;
+        renderMovieStreams();
+      });
+      $("mvStreamsRefresh").addEventListener("click", function () {
+        if (movieCtx) fetchMovieStreams();
+      });
+
       $("resumeSeriesBtn").addEventListener("click", function () {
         if (current.id) resumeMediaViaTorBox(current.id, { id: current.id, type: "series", name: current.name, poster: current.poster, releaseInfo: current.releaseInfo });
       });
@@ -2175,26 +2725,41 @@
       $("playAll").addEventListener("click", playAll);
       $("dlSeason").addEventListener("click", downloadSeason);
       $("streamsBack").addEventListener("click", function () {
-        var ret = pickerCtx && pickerCtx.returnView === "series" && current.id ? "series" : "search";
+        var ret = pickerCtx && pickerCtx.returnView === "series" && current.id ? "series"
+          : pickerCtx && pickerCtx.returnView === "movie" && movieCtx ? "movie" : "search";
         pickerCtx = null;
         show(ret);
         setStatus("");
       });
       $("stFilterRu").addEventListener("click", function () {
         if (!pickerCtx) return;
-        pickerCtx.filterRuOnly = true;
+        pickerCtx.filters.audio = "ru";
         renderStreamsList();
       });
       $("stFilterAll").addEventListener("click", function () {
         if (!pickerCtx) return;
-        pickerCtx.filterRuOnly = false;
+        pickerCtx.filters.audio = "all";
+        renderStreamsList();
+      });
+      Array.prototype.forEach.call(document.querySelectorAll("#stQualPills .fpill"), function (b) {
+        b.addEventListener("click", function () {
+          if (!pickerCtx) return;
+          pickerCtx.filters.quality = b.dataset.q;
+          renderStreamsList();
+        });
+      });
+      $("stCacheToggle").addEventListener("click", function () {
+        if (!pickerCtx) return;
+        pickerCtx.filters.cachedOnly = !pickerCtx.filters.cachedOnly;
         renderStreamsList();
       });
       $("stRefresh").addEventListener("click", function () {
         if (pickerCtx) fetchPickerStreams();
       });
       $("dlOpen").addEventListener("click", openDownloads);
-      $("dlBack").addEventListener("click", function () { show(prevView === "series" && current.id ? "series" : "search"); });
+      $("dlBack").addEventListener("click", function () {
+        show(prevView === "series" && current.id ? "series" : prevView === "movie" && movieCtx ? "movie" : "search");
+      });
       $("dlFolder").addEventListener("click", function () { dlAct(null, "folder"); });
       $("dlPauseAll").addEventListener("click", function () { dlAct(null, "pauseAll"); });
       $("dlResumeAll").addEventListener("click", function () { dlAct(null, "resumeAll"); });
@@ -2218,6 +2783,7 @@
         if (job) cancelJob();
         else if (view === "streams") $("streamsBack").click();
         else if (view === "downloads") $("dlBack").click();
+        else if (view === "movie") $("movieBack").click();
         else if (!$("seriesView").classList.contains("hidden")) goBack();
         else if ($("q").value) { $("q").value = ""; $("q").dispatchEvent(new Event("input")); }
       });
@@ -2252,6 +2818,7 @@
             APP_STATE.progressByMedia = d.progressByMedia && typeof d.progressByMedia === "object" ? d.progressByMedia : {};
             setupDiscover();
             if (view === "series" && current.id) refreshButtons();
+            if (view === "movie" && movieCtx) refreshMovieButtons();
             if (nowPlaying) renderNowPlaying();
           }
           $("debridwarn").classList.toggle("hidden", !!CONFIG.torboxConfigured);

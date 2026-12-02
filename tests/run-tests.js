@@ -370,6 +370,36 @@ async function run() {
     assert.strictEqual(streams[0].infoHash, hash);
   });
 
+  // 9. Structured release display formatter
+  await test("russian-scorer: formatReleaseDisplay extracts clean quality, dub studio, tracker, and cleans raw stats", () => {
+    const d1 = scorer.formatReleaseDisplay({
+      title: "Torrentio 2160p Мстители (2026) 2160p WEB-DL HEVC Dolby Vision Дубляж Red Head Sound 5.1 👤 142 💾 14.5 GB ⚙️ RuTracker",
+      tracker: "⚙️ RuTracker",
+      sourceIndexer: "torrentio",
+      sizeBytes: 15569256448,
+    });
+    assert.strictEqual(d1.qualityLabel, "4K");
+    assert.strictEqual(d1.hdrLabel, "DV");
+    assert.strictEqual(d1.sourceType, "WEB-DL");
+    assert.strictEqual(d1.codecLabel, "HEVC");
+    assert.strictEqual(d1.audioChannels, "5.1");
+    assert.strictEqual(d1.voiceTitle, "Дубляж · Red Head Sound");
+    assert.strictEqual(d1.voiceKind, "ru_dub");
+    assert.strictEqual(d1.trackerClean, "RuTracker");
+    assert.ok(!d1.cleanFileName.includes("👤"));
+    assert.ok(!d1.cleanFileName.includes("⚙️"));
+
+    const d2 = scorer.formatReleaseDisplay({
+      title: "Anime.S01E01.1080p.JAP.Rus.Sub.mkv",
+      sourceIndexer: "jacred",
+      tracker: "rutor",
+    });
+    assert.strictEqual(d2.qualityLabel, "1080p");
+    assert.strictEqual(d2.voiceKind, "ru_sub");
+    assert.strictEqual(d2.voiceTitle, "Только русские субтитры");
+    assert.strictEqual(d2.trackerClean, "rutor");
+  });
+
   if (!process.exitCode) {
     console.log("\nAll " + passed + " test suites passed!");
   }
