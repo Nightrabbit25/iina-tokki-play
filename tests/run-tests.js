@@ -517,6 +517,37 @@ async function run() {
     assert.ok(res.cachedCount >= 60, "cached EN streams discovered");
   });
 
+  // 12. Prevent double-encoding (%7C options, raw colons in series ID, comma-separated checkCached hashes)
+  await test("indexers & torbox: series URLs keep raw colons + %7C options, checkCached keeps commas", async () => {
+    let seenTorrentioUrl = "";
+    await indexers.searchTorrentio(
+      async (url) => {
+        seenTorrentioUrl = url;
+        return { statusCode: 200, data: { streams: [] } };
+      },
+      { torrentioUrl: "https://torrentio.strem.fun", torrentioOptions: "sort=qualitysize|qualityfilter=cam,scr,unknown" },
+      { mediaId: "tt2580046", type: "series", season: 7, episode: 1 }
+    );
+    assert.ok(seenTorrentioUrl.includes("%7C"), "options pipe should be %7C encoded");
+    assert.ok(!seenTorrentioUrl.includes("|"), "options must not contain raw pipe");
+    assert.ok(seenTorrentioUrl.endsWith("/stream/series/tt2580046:7:1.json"), "series ID should keep raw colons");
+    assert.ok(!seenTorrentioUrl.includes("%3A") && !seenTorrentioUrl.includes("%3a"), "series ID must not contain %3A");
+
+    let seenCheckCachedUrl = "";
+    const tb = torbox.createTorBoxClient({
+      httpGet: async (url) => {
+        seenCheckCachedUrl = url;
+        return { statusCode: 200, data: { success: true, data: {} } };
+      },
+      postMultipart: async () => ({ statusCode: 200, data: { success: true, data: {} } }),
+    });
+    const h1 = "1".repeat(40);
+    const h2 = "2".repeat(40);
+    await tb.checkCached("tb-key", [h1, h2]);
+    assert.ok(seenCheckCachedUrl.includes("hash=" + h1 + "," + h2), "hashes should be comma-separated");
+    assert.ok(!seenCheckCachedUrl.includes("%2C") && !seenCheckCachedUrl.includes("%2c"), "hashes query must not contain %2C");
+  });
+
   if (!process.exitCode) {
     console.log("\nAll " + passed + " test suites passed!");
   }
