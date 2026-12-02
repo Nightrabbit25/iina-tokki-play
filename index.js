@@ -95,7 +95,10 @@ function sourceAt(pos) {
 }
 
 let latestGlobalState = null;
-try { iina.global.postMessage("cp-getState", {}); } catch (e) {}
+let stateRequested = false;
+const resumeEnabled = pref("resumeEnabled", true) !== false;
+const failoverEnabled = pref("failoverEnabled", true) !== false;
+const preResolveEnabled = pref("preResolve", true) !== false;
 
 // --- Level B: Forced Russian Audio Track Selection & Studio Persistence ---
 const sessionAudioPref = {}; // mediaId -> { title, lang }
@@ -513,6 +516,14 @@ async function loadSubs(type, id, want) {
 
 event.on("mpv.file-loaded", () => {
   curNp = nowPlaying();
+  if (!stateRequested) {
+    setTimeout(() => {
+      if (!stateRequested && canTouchPlayer()) {
+        stateRequested = true;
+        try { iina.global.postMessage("cp-getState", {}); } catch (e) {}
+      }
+    }, 500);
+  }
   // Level B: force Russian audio track (or remembered studio) over container default
   clearTimeout(audioApplyTimer);
   try { applyRussianAudioTrack(false); } catch (e) {}
@@ -1291,13 +1302,14 @@ function markItemStart(force) {
 event.on("mpv.playlist-pos.changed", () => { playerActive = true; markItemStart(false); });
 
 event.on("mpv.paused-for-cache.changed", () => {
+  if (!canTouchPlayer()) return;
   const buffering = mpv.getFlag("paused-for-cache");
   if (buffering) { if (loadedItem) arm(health.stallSecs, "stalled"); }
   else if (watchWhy === "stalled") disarm();
 });
 
 function failover(pos, why, seek) {
-  if (pref("failoverEnabled", true) === false) return false;
+  if (!failoverEnabled) return false;
   const list = streamsAt(pos);
   if (!list || list.length < 2) return false;
   const key = (activePlaylistFile || "") + "#" + pos;
@@ -1328,7 +1340,7 @@ event.on("mpv.file-loaded", () => {
 // Checked on playback-position events (no timer): once the last warmSecs of the
 // episode begin, the next link is resolved once. Works after seeks and pauses too.
 function preResolveNext() {
-  if (!canTouchPlayer() || pref("preResolve", true) === false) return;
+  if (!canTouchPlayer() || !preResolveEnabled) return;
   const pos = mpv.getNumber("playlist-pos"), dur = mpv.getNumber("duration"), t = mpv.getNumber("time-pos");
   if (!(dur > 0) || !isFinite(t) || !hasNext()) return;
   if (dur - t > health.warmSecs) return;
@@ -1386,7 +1398,7 @@ function buildProgressPayload(t, dur) {
 }
 
 function pushRichProgress(force) {
-  if (pref("resumeEnabled", true) === false) return;
+  if (!resumeEnabled) return;
   const now = Date.now();
   if (!force && now - lastGlobalProgAt < PROGRESS_THROTTLE_MS) return;
   let t = 0, dur = 0;
@@ -1407,7 +1419,7 @@ function pushRichProgress(force) {
 }
 
 function noteProgress(np, t, dur) {
-  if (pref("resumeEnabled", true) === false) return;
+  if (!resumeEnabled) return;
   if (isFinite(t) && t >= 0) lastObservedTimePos = t;
   if (isFinite(dur) && dur > 0) lastObservedDur = dur;
   if (!np || !(dur > 0) || !(t > 0)) return;
@@ -1433,7 +1445,7 @@ function flushProgressNow() {
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 let resumeWant = null;
 function resumeIfSaved(np) {
-  if (pref("resumeEnabled", true) === false) return;
+  if (!resumeEnabled) return;
   const pos = mpv.getNumber("playlist-pos");
   const src = sourceAt(pos);
   let targetSec = 0;
@@ -1472,7 +1484,7 @@ function checkResume(t) {
 }
 
 function withResume(list) {
-  if (pref("resumeEnabled", true) === false) return list;
+  if (!resumeEnabled) return list;
   const P = progLoad();
   return list.map((r) => {
     let best = null, bestSid = "";
@@ -1484,6 +1496,7 @@ function withResume(list) {
 }
 
 event.on("mpv.time-pos.changed", () => {
+  if (!canTouchPlayer()) return;
   try {
     const t = mpv.getNumber("time-pos"), dur = mpv.getNumber("duration");
     if (played && isFinite(t)) { played.t = t; if (!played.dur) played.dur = dur || 0; }
@@ -1494,12 +1507,16 @@ event.on("mpv.time-pos.changed", () => {
     if (dur > 0 && isFinite(t) && dur - t <= health.warmSecs) preResolveNext();
   } catch (e) {}
 });
-event.on("mpv.pause.changed", () => { if (mpv.getFlag("pause")) flushProgressNow(); });
+event.on("mpv.pause.changed", () => {
+  if (!canTouchPlayer()) return;
+  if (mpv.getFlag("pause")) flushProgressNow();
+});
 event.on("mpv.end-file", () => {
+  if (!canTouchPlayer()) return;
   flushProgressNow();
   lastObservedTimePos = 0; lastObservedDur = 0;
   loadedItem = false; loadedPos = -1; loadedPath = "";
-  if (pref("failoverEnabled", true) === false) { disarm(); return; }
+  if (!failoverEnabled) { disarm(); return; }
   arm(health.loadSecs, "didn't open");
 });
 

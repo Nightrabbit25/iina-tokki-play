@@ -17,6 +17,11 @@
 
 ## Installation (Coexists with ContentPlay)
 
+### From GitHub inside IINA (Recommended — Auto-Updates Enabled)
+1. Open IINA ▸ **Settings ▸ Plugins ▸ Get Plugins…** → **Install from GitHub**.
+2. Paste `Nightrabbit25/iina-tokki-play` and install.
+3. Restart IINA. IINA will automatically check `Nightrabbit25/iina-tokki-play` (`ghVersion` in `Info.json`) for future updates.
+
 ### From Package
 Open `TokkiPlay.iinaplgz` with IINA (or **Settings ▸ Plugins ▸ Install Local Package…**) and restart IINA.
 

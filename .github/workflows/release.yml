@@ -1,0 +1,32 @@
+name: Release Tokki Play
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package TokkiPlay.iinaplgz
+        run: |
+          mkdir -p dist/TokkiPlay
+          rsync -a \
+            --exclude .git --exclude .github --exclude docs --exclude README.md \
+            --exclude .gitignore --exclude .impeccable --exclude .DS_Store \
+            --exclude tests --exclude pack.sh --exclude '*.iinaplgz' --exclude dist \
+            ./ dist/TokkiPlay/
+          (cd dist/TokkiPlay && zip -r ../TokkiPlay.iinaplgz .)
+          ls -lh dist/TokkiPlay.iinaplgz
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/TokkiPlay.iinaplgz
+          generate_release_notes: true

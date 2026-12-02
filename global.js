@@ -336,10 +336,14 @@ function buildState() {
   };
 }
 
+let hasActivePlayer = false;
+
 function broadcastState() {
   const st = buildState();
   toUI("state", st);
-  try { global.postMessage(null, "cp-state", st); } catch (e) {}
+  if (hasActivePlayer) {
+    try { global.postMessage(null, "cp-state", st); } catch (e) {}
+  }
 }
 
 function sendState() {
@@ -416,6 +420,7 @@ async function openPlaylist(name, text, lang, streams, sources) {
   saveLang(file, lang);
   saveStreams(file, streams);
   if (sources) saveSources(file, sources);
+  hasActivePlayer = true;
   log.log("Tokki Play opening: " + path);
   global.createPlayerInstance({ url: path, enablePlugins: true });
   return file;
@@ -1091,7 +1096,9 @@ function dlView() {
 function dlBroadcast() {
   const v = dlView();
   try { toUI("downloads", v); } catch (e) {}
-  try { global.postMessage(null, "cp-downloads", v); } catch (e) {}
+  if (hasActivePlayer) {
+    try { global.postMessage(null, "cp-downloads", v); } catch (e) {}
+  }
 }
 function dlNotify(text) {
   utils.exec("/usr/bin/osascript", ["-e", "on run a", "-e", 'display notification (item 1 of a) with title "Tokki Play"', "-e", "end run", text]).catch(() => {});
@@ -1363,11 +1370,17 @@ async function dlAction(a) {
 // ---------------------------------------------------------------------------
 // Sidebar & Player Relay (global <-> index.js)
 // ---------------------------------------------------------------------------
-const reply = (player, name, data) => global.postMessage(player != null ? player : null, name, data);
+const reply = (player, name, data) => {
+  try {
+    if (player != null) global.postMessage(player, name, data);
+    else if (hasActivePlayer) global.postMessage(null, name, data);
+  } catch (e) {}
+};
 
 global.onMessage("cp-getState", async (d, player) => {
+  hasActivePlayer = true;
   await stateReady;
-  reply(player, "cp-state", buildState());
+  if (player != null) reply(player, "cp-state", buildState());
 });
 
 global.onMessage("cp-open", async (payload, player) => {
