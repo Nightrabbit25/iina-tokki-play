@@ -11,13 +11,13 @@
          called overlay.setClickable(true)), so the rest stays click-through and
          the video keeps its normal click-to-pause behaviour. */
       :root {
-        --bg: rgba(28, 28, 30, 0.82);
-        --border: rgba(255, 255, 255, 0.14);
-        --text: #f2f2f7;
-        --muted: #b9b9c0;
-        --accent: #2a6ddb;
-        --accent-hi: #3f7ee6;
-        --track: rgba(255, 255, 255, 0.22);
+        --bg: rgba(18, 21, 29, 0.88);
+        --border: rgba(111, 224, 116, 0.24);
+        --text: #F3F5F9;
+        --muted: #9AA3B5;
+        --accent: #6FE074;
+        --accent-hi: #85EC8A;
+        --track: rgba(255, 255, 255, 0.16);
       }
       * { box-sizing: border-box; }
       html, body {
@@ -34,16 +34,16 @@
       #card {
         display: none; align-items: center; gap: 12px;
         background: var(--bg); color: var(--text);
-        border: 1px solid var(--border); border-radius: 12px;
+        border: 1px solid var(--border); border-radius: 13px;
         padding: 12px 18px; cursor: pointer;
-        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 22px rgba(111, 224, 116, 0.12);
         -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
         transform: translateY(8px); opacity: 0;
         transition: opacity .22s ease, transform .22s ease, background .15s ease;
       }
       #card.show { display: flex; }
       #card.in { opacity: 1; transform: translateY(0); }
-      #card:hover { background: rgba(44, 44, 48, 0.9); }
+      #card:hover { background: rgba(27, 33, 46, 0.94); }
       /* IINA routes a click to the webview only when the hit-tested element
          carries data-clickable. Make the card's children transparent to hits so
          every click inside the card lands on #card itself (which has it). The
@@ -103,7 +103,7 @@
       #info.on { opacity: 1; visibility: visible; transform: translateY(-50%); transition: opacity .35s ease, transform .35s cubic-bezier(.2,.8,.2,1); }
       #info * { text-shadow: 0 1px 10px rgba(0,0,0,.5); }
       .i-eyebrow { font: 700 11px/1 -apple-system, system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: rgba(255,255,255,.62); display: flex; align-items: center; gap: 8px; }
-      .i-eyebrow::before { content: ""; width: 14px; height: 14px; background: linear-gradient(90deg, #fff 0 4px, transparent 4px 10px, #fff 10px 14px); border-radius: 1px; opacity: .85; }
+      .i-eyebrow::before { content: ""; width: 14px; height: 14px; background: linear-gradient(90deg, var(--accent) 0 4px, transparent 4px 10px, var(--accent) 10px 14px); border-radius: 1px; opacity: .92; }
       .i-logo { display: block; max-width: 78%; max-height: 92px; margin: 14px 0 2px; object-fit: contain; object-position: left; filter: drop-shadow(0 2px 12px rgba(0,0,0,.6)); }
       .i-title { font: 800 clamp(26px, 3.4vw, 40px)/1.05 -apple-system, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.02em; margin: 14px 0 2px; }
       .i-ep { font: 650 15px/1.3 -apple-system, system-ui, sans-serif; color: #fff; margin-top: 8px; }
@@ -115,7 +115,7 @@
       .i-chip { display: inline-flex; align-items: baseline; gap: 7px; padding: 6px 11px 6px 9px; border-radius: 9px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font: 700 15px/1 -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
       .i-chip em { font: 800 10px/1 -apple-system, system-ui, sans-serif; font-style: normal; letter-spacing: .06em; text-transform: uppercase; padding: 3px 5px; border-radius: 4px; color: #111; background: #bbb; align-self: center; }
       .i-chip small { font: 500 11px/1 -apple-system, system-ui, sans-serif; color: rgba(255,255,255,.6); }
-      .i-chip.imdb em { background: #f5c518; } .i-chip.rt em { background: #fa320a; color: #fff; } .i-chip.lb em { background: #00c030; } .i-chip.ep em { background: #5aa0ff; }
+      .i-chip.imdb em { background: #f5c518; } .i-chip.rt em { background: #fa320a; color: #fff; } .i-chip.lb em { background: #00c030; } .i-chip.ep em { background: var(--accent); color: #07140A; }
       .i-desc { font: 400 14.5px/1.55 -apple-system, "SF Pro Text", system-ui, sans-serif; color: rgba(255,255,255,.92); margin-top: 16px; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
       .i-rows { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin-top: 16px; font: 400 13px/1.4 -apple-system, system-ui, sans-serif; }
       .i-rows dt { color: rgba(255,255,255,.55); font-weight: 600; } .i-rows dd { margin: 0; color: rgba(255,255,255,.92); }

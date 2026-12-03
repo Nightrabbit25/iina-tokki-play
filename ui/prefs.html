@@ -3,25 +3,93 @@
   <head>
     <meta charset="UTF-8" />
     <style>
-      body { font: 13px/1.5 -apple-system, system-ui, sans-serif; padding: 4px 2px; }
-      label.title { font-weight: 600; display: block; margin-bottom: 4px; }
-      input[type="text"] { width: 100%; padding: 6px 8px; border-radius: 6px; }
+      :root {
+        color-scheme: dark light;
+        --accent: #38a845;
+        --accent-soft: rgba(56, 168, 69, 0.12);
+        --accent-border: rgba(56, 168, 69, 0.34);
+        --card-bg: rgba(128, 128, 138, 0.08);
+        --card-border: rgba(128, 128, 138, 0.22);
+        --input-bg: rgba(255, 255, 255, 0.72);
+        --input-border: rgba(128, 128, 138, 0.34);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --accent: #6FE074;
+          --accent-soft: rgba(111, 224, 116, 0.12);
+          --accent-border: rgba(111, 224, 116, 0.32);
+          --card-bg: #12151D;
+          --card-border: rgba(255, 255, 255, 0.09);
+          --input-bg: #141821;
+          --input-border: rgba(255, 255, 255, 0.14);
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        font: 13px/1.5 -apple-system, "SF Pro Text", system-ui, sans-serif;
+        padding: 8px 6px 16px;
+        accent-color: var(--accent);
+      }
+      .prefs-banner {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        flex-wrap: wrap;
+        background: var(--card-bg); border: 1px solid var(--card-border);
+        border-radius: 12px; padding: 12px 14px; margin-bottom: 18px;
+      }
+      .prefs-logo { height: 28px; width: auto; display: block; object-fit: contain; }
+      .logo-dark { display: none; }
+      @media (prefers-color-scheme: dark) {
+        .logo-light { display: none; }
+        .logo-dark { display: block; }
+      }
+      .prefs-pill {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+        background: var(--accent-soft); border: 1px solid var(--accent-border);
+        color: var(--accent);
+      }
+      .prefs-pill i {
+        width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block;
+      }
+      label.title { font-weight: 600; display: block; margin-bottom: 5px; }
+      input[type="text"] {
+        width: 100%; padding: 7px 10px; border-radius: 8px;
+        background: var(--input-bg); border: 1px solid var(--input-border);
+        color: inherit; font-size: 13px; outline: none;
+        transition: border-color .14s, box-shadow .14s;
+      }
+      input[type="text"]:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
       input.short { width: 120px; }
-      .quality { display: flex; gap: 16px; margin-top: 4px; }
-      .quality label { font-weight: 400; }
-      .check { display: flex; align-items: flex-start; gap: 8px; }
-      .check input { margin-top: 2px; }
+      .quality { display: flex; gap: 16px; margin-top: 5px; }
+      .quality label { font-weight: 400; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+      .check { display: flex; align-items: flex-start; gap: 9px; }
+      .check input { margin-top: 3px; cursor: pointer; }
       .pref-section { margin-bottom: 18px; }
       .grid2 { display: flex; gap: 16px; flex-wrap: wrap; }
       .grid2 > div { flex: 1; min-width: 160px; }
-      h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; opacity: .6; margin: 24px 0 10px; border-top: 1px solid rgba(128,128,128,.25); padding-top: 14px; }
-      .dedication { text-align: center; opacity: .55; font-size: 11px; margin: 28px 0 6px; }
+      h3 {
+        font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+        color: var(--accent); margin: 24px 0 12px;
+        border-top: 1px solid var(--card-border); padding-top: 14px;
+      }
+      .dedication { text-align: center; opacity: .65; font-size: 11px; margin: 28px 0 6px; }
       .dedication .heart { color: #e5536f; }
       .dedication .sel { -webkit-user-select: text; user-select: text; }
-      code { font-family: ui-monospace, Menlo, monospace; }
+      code {
+        font-family: ui-monospace, Menlo, monospace; font-size: 11.5px;
+        padding: 1px 5px; border-radius: 4px; background: var(--card-bg);
+      }
     </style>
   </head>
   <body>
+    <div class="prefs-banner">
+      <img src="assets/logo-light.png" alt="Tokki Play" class="prefs-logo logo-light" />
+      <img src="assets/logo-dark.png" alt="Tokki Play" class="prefs-logo logo-dark" />
+      <span class="prefs-pill"><i aria-hidden="true"></i>TorBox · Zero Direct P2P</span>
+    </div>
     <div class="pref-section">
       <label class="title">TorBox API Token (Zero Direct P2P)</label>
       <input type="text" data-pref-key="torboxApiKey" placeholder="Вставьте ваш TorBox API-ключ (torbox.app/settings)" />
