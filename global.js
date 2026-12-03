@@ -13,6 +13,7 @@ const storage = require("./lib/storage.js");
 const scorer = require("./lib/russian-scorer.js");
 const torbox = require("./lib/torbox.js");
 const indexers = require("./lib/indexers.js");
+const recommendations = require("./lib/recommendations.js");
 
 const pref = (key, fallback) => {
   const v = preferences.get(key);
@@ -228,6 +229,24 @@ const torboxClient = torbox.createTorBoxClient({
   sleep: (ms) => new Promise((resolve) => later(resolve, ms)),
 });
 
+const recEngine = recommendations.createRecommendationEngine({ httpGet });
+
+async function handleGetRecommendations(opts) {
+  await stateReady;
+  const st = store.getState();
+  return recEngine.generate({
+    favorites: store.listFavorites(),
+    watchLater: store.listWatchLater(),
+    progress: st.progress || {},
+    recent: loadRecent(),
+    dismissed: store.listDismissed(),
+  }, {
+    tmdbApiKey: (preferences.get("tmdbApiKey") || "").trim(),
+    cinemetaUrl: (pref("cinemetaUrl", "https://v3-cinemeta.strem.io") || "").trim(),
+    forceRefresh: !!(opts && opts.forceRefresh),
+  });
+}
+
 function readIndexerConfig() {
   return {
     torboxApiKey: torboxKey(),
@@ -332,6 +351,7 @@ function buildState() {
     favorites: favs,
     watchLater: wl,
     continueWatching: cw,
+    dismissedIds: store.listDismissed().map((x) => x.mediaId),
     progressByMedia: st.progress || {},
   };
 }
@@ -719,6 +739,9 @@ async function handlePlayAuto(payload) {
   });
 
   // Immediately persist initial source & audio profile so even a quick close remembers them
+  const recentGenres = (payload && payload.recentItem && Array.isArray(payload.recentItem.genres))
+    ? payload.recentItem.genres
+    : (Array.isArray(first.genres) ? first.genres : []);
   store.saveProgress({
     mediaId: first.id,
     tmdbId: first.tmdbId || null,
@@ -726,6 +749,7 @@ async function handlePlayAuto(payload) {
     title: first.show || first.title || first.id,
     poster: first.poster || "",
     year: first.year || "",
+    genres: recentGenres,
     season: first.season != null ? Number(first.season) : null,
     episode: first.episode != null ? Number(first.episode) : null,
     episodeTitle: first.title || "",
@@ -1006,6 +1030,24 @@ function openPanel() {
   win.onMessage("removeProgress", async (d) => {
     await stateReady;
     if (d && d.mediaId) store.removeProgress(d.mediaId);
+    recEngine.invalidate();
+    broadcastState();
+  });
+
+  win.onMessage("getRecommendations", async (d) => {
+    const reqId = d && d.reqId;
+    try {
+      const res = await handleGetRecommendations(d || {});
+      toUI("recommendationsResult", Object.assign({ reqId }, res));
+    } catch (e) {
+      toUI("recommendationsResult", { reqId, ok: false, message: e.message, forYou: [], seedShelves: [], genreShelves: [] });
+    }
+  });
+
+  win.onMessage("dismissRec", async (d) => {
+    await stateReady;
+    store.dismissRecommendation(d && d.item);
+    recEngine.invalidate();
     broadcastState();
   });
 
@@ -1444,18 +1486,38 @@ global.onMessage("cp-resumeTitle", async (d, player) => {
 global.onMessage("cp-toggleFavorite", async (d) => {
   await stateReady;
   store.toggleFavorite(d && d.item);
+  recEngine.invalidate();
   broadcastState();
 });
 
 global.onMessage("cp-toggleWatchLater", async (d) => {
   await stateReady;
   store.toggleWatchLater(d && d.item);
+  recEngine.invalidate();
   broadcastState();
 });
 
 global.onMessage("cp-removeProgress", async (d) => {
   await stateReady;
   if (d && d.mediaId) store.removeProgress(d.mediaId);
+  recEngine.invalidate();
+  broadcastState();
+});
+
+global.onMessage("cp-getRecommendations", async (d, player) => {
+  const reqId = d && d.reqId;
+  try {
+    const res = await handleGetRecommendations(d || {});
+    reply(player, "cp-recommendationsResult", Object.assign({ reqId }, res));
+  } catch (e) {
+    reply(player, "cp-recommendationsResult", { reqId, ok: false, message: e.message, forYou: [], seedShelves: [], genreShelves: [] });
+  }
+});
+
+global.onMessage("cp-dismissRec", async (d) => {
+  await stateReady;
+  store.dismissRecommendation(d && d.item);
+  recEngine.invalidate();
   broadcastState();
 });
 

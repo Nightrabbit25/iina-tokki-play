@@ -5,6 +5,7 @@ const storage = require("../lib/storage.js");
 const scorer = require("../lib/russian-scorer.js");
 const torbox = require("../lib/torbox.js");
 const indexers = require("../lib/indexers.js");
+const recommendations = require("../lib/recommendations.js");
 
 let passed = 0;
 async function test(name, fn) {
@@ -546,6 +547,139 @@ async function run() {
     await tb.checkCached("tb-key", [h1, h2]);
     assert.ok(seenCheckCachedUrl.includes("hash=" + h1 + "," + h2), "hashes should be comma-separated");
     assert.ok(!seenCheckCachedUrl.includes("%2C") && !seenCheckCachedUrl.includes("%2c"), "hashes query must not contain %2C");
+  });
+
+  // 13. Storage: dismissed recommendations, listAllProgress, and genres preservation
+  await test("storage: dismissRecommendation, listAllProgress, and genres preservation", () => {
+    let disk = "";
+    const io = { readText: () => disk, writeText: (t) => { disk = t; } };
+    const st = storage.createStore(io);
+    st.load();
+    st.saveProgress({
+      mediaId: "tt1375666",
+      type: "movie",
+      title: "Inception",
+      year: "2010",
+      genres: ["Sci-Fi", "Thriller"],
+      positionSec: 8800,
+      durationSec: 8880,
+      completed: true,
+    });
+    const allProg = st.listAllProgress();
+    assert.strictEqual(allProg.length, 1);
+    assert.deepStrictEqual(allProg[0].genres, ["Sci-Fi", "Thriller"]);
+
+    st.dismissRecommendation({ id: "tt0816692", name: "Interstellar", type: "movie" });
+    st.dismissRecommendation({ _tmdb: { media: "tv", id: 99999 }, name: "Hidden Show", type: "series" });
+    const dis = st.listDismissed();
+    assert.strictEqual(dis.length, 2);
+
+    const reloaded = storage.createStore(io);
+    assert.strictEqual(reloaded.listDismissed().length, 2);
+    assert.strictEqual(reloaded.undismissRecommendation("tt0816692"), true);
+    assert.strictEqual(reloaded.listDismissed().length, 1);
+  });
+
+  // 14. Recommendations engine: taste profile, TMDB multi-seed convergence & exclusions
+  await test("recommendations: TMDB similarity prioritizes multi-seed overlap and excludes watched/dismissed", async () => {
+    const profile = recommendations.buildTasteProfile({
+      favorites: [{ mediaId: "tt1", type: "movie", title: "Fav Movie", tmdbId: 101, genres: ["Sci-Fi", "Drama"], year: "2020" }],
+      progress: {
+        tt2: { mediaId: "tt2", type: "movie", title: "Watched Movie", tmdbId: 102, genres: ["Sci-Fi", "Thriller"], year: "2021", completed: true, positionSec: 5000, durationSec: 5100 },
+        tt3: { mediaId: "tt3", type: "movie", title: "Already Watched Rec", tmdbId: 201, genres: ["Sci-Fi"], year: "2019", positionSec: 400, durationSec: 5000 },
+      },
+      dismissed: [{ mediaId: "tt999", tmdbId: 202, type: "movie", title: "Dismissed Pick" }],
+    });
+
+    assert.strictEqual(profile.seeds[0].mediaId, "tt1");
+    assert.ok(profile.excludeImdb["tt3"] && profile.excludeTmdb["movie:201"]);
+    assert.ok(profile.excludeTmdb["movie:202"]);
+
+    const engine = recommendations.createRecommendationEngine({
+      httpGet: async (url) => {
+        if (url.includes("/movie/101/recommendations")) {
+          return {
+            statusCode: 200,
+            data: {
+              results: [
+                { id: 201, title: "Already Watched Rec", poster_path: "/p1.jpg", release_date: "2019-01-01", genre_ids: [878], vote_average: 8.1, popularity: 80 },
+                { id: 301, title: "Single Seed Hit", poster_path: "/p2.jpg", release_date: "2022-05-01", genre_ids: [878], vote_average: 7.5, popularity: 70 },
+                { id: 302, title: "Convergence Hit", poster_path: "/p3.jpg", release_date: "2023-01-01", genre_ids: [878, 18], vote_average: 8.2, popularity: 60 },
+              ],
+            },
+          };
+        }
+        if (url.includes("/movie/102/recommendations")) {
+          return {
+            statusCode: 200,
+            data: {
+              results: [
+                { id: 202, title: "Dismissed Pick", poster_path: "/p4.jpg", release_date: "2020-01-01", genre_ids: [878], vote_average: 7.9, popularity: 50 },
+                { id: 302, title: "Convergence Hit", poster_path: "/p3.jpg", release_date: "2023-01-01", genre_ids: [878, 18], vote_average: 8.2, popularity: 60 },
+                { id: 303, title: "Second Seed Pick", poster_path: "/p5.jpg", release_date: "2021-01-01", genre_ids: [53], vote_average: 7.3, popularity: 40 },
+              ],
+            },
+          };
+        }
+        if (url.includes("/similar")) return { statusCode: 200, data: { results: [] } };
+        if (url.includes("/discover/")) return { statusCode: 200, data: { results: [] } };
+        return { statusCode: 200, data: {} };
+      },
+    });
+
+    const out = await engine.generate({
+      favorites: [{ mediaId: "tt1", type: "movie", title: "Fav Movie", tmdbId: 101, genres: ["Sci-Fi", "Drama"], year: "2020" }],
+      progress: {
+        tt2: { mediaId: "tt2", type: "movie", title: "Watched Movie", tmdbId: 102, genres: ["Sci-Fi", "Thriller"], year: "2021", completed: true, positionSec: 5000, durationSec: 5100 },
+        tt3: { mediaId: "tt3", type: "movie", title: "Already Watched Rec", tmdbId: 201, genres: ["Sci-Fi"], year: "2019", positionSec: 400, durationSec: 5000 },
+      },
+      dismissed: [{ mediaId: "tt999", tmdbId: 202, type: "movie", title: "Dismissed Pick" }],
+    }, { tmdbApiKey: "fake-v3-key" });
+
+    assert.strictEqual(out.hasTasteData, true);
+    assert.strictEqual(out.source, "tmdb");
+    const ids = out.forYou.map((x) => x._tmdb && x._tmdb.id);
+    assert.strictEqual(ids.includes(201), false, "watched item must be excluded");
+    assert.strictEqual(ids.includes(202), false, "dismissed item must be excluded");
+    assert.strictEqual(ids[0], 302, "multi-seed convergence item should rank #1");
+    assert.ok(out.forYou[0].reason.includes("Fav Movie") && out.forYou[0].reason.includes("Watched Movie"));
+  });
+
+  // 15. Recommendations engine: Cinemeta fallback & empty taste data
+  await test("recommendations: Cinemeta fallback ranks by genre overlap and handles empty history", async () => {
+    const engine = recommendations.createRecommendationEngine({
+      httpGet: async (url) => {
+        if (url.includes("/meta/series/tt100.json")) {
+          return { statusCode: 200, data: { meta: { id: "tt100", name: "Dark", genres: ["Mystery", "Sci-Fi"] } } };
+        }
+        if (url.includes("/catalog/series/")) {
+          return {
+            statusCode: 200,
+            data: {
+              metas: [
+                { id: "tt100", type: "series", name: "Dark", poster: "https://ex/1.jpg", imdbRating: "8.7", genres: ["Mystery", "Sci-Fi"] },
+                { id: "tt101", type: "series", name: "1899", poster: "https://ex/2.jpg", imdbRating: "7.3", genres: ["Mystery", "Sci-Fi"] },
+                { id: "tt102", type: "series", name: "Generic Show", poster: "https://ex/3.jpg", imdbRating: "7.0", genres: ["Mystery"] },
+              ],
+            },
+          };
+        }
+        return { statusCode: 200, data: { metas: [] } };
+      },
+    });
+
+    const empty = await engine.generate({}, {});
+    assert.strictEqual(empty.hasTasteData, false);
+    assert.strictEqual(empty.forYou.length, 0);
+
+    const cine = await engine.generate({
+      favorites: [{ mediaId: "tt100", type: "series", title: "Dark" }],
+    }, { cinemetaUrl: "https://v3-cinemeta.strem.io" });
+
+    assert.strictEqual(cine.hasTasteData, true);
+    assert.strictEqual(cine.source, "cinemeta");
+    assert.strictEqual(cine.forYou.some((x) => x.id === "tt100"), false, "seed itself must be excluded");
+    assert.strictEqual(cine.forYou[0].id, "tt101", "2-genre match should outrank 1-genre match");
   });
 
   if (!process.exitCode) {

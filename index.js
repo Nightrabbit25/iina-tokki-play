@@ -1563,6 +1563,7 @@ function sidebarState() {
     favorites: [],
     watchLater: [],
     continueWatching: [],
+    dismissedIds: [],
     progressByMedia: {},
   };
 }
@@ -1575,6 +1576,7 @@ iina.global.onMessage("cp-status", (d) => { if (sidebarLoaded) { try { sidebar.p
 iina.global.onMessage("cp-searchStreamsResult", (d) => { if (sidebarLoaded) { try { sidebar.postMessage("searchStreamsResult", d); } catch (e) {} } });
 iina.global.onMessage("cp-playResult", (d) => { if (sidebarLoaded) { try { sidebar.postMessage("playResult", d); } catch (e) {} } });
 iina.global.onMessage("cp-resumeResult", (d) => { if (sidebarLoaded) { try { sidebar.postMessage("resumeResult", d); } catch (e) {} } });
+iina.global.onMessage("cp-recommendationsResult", (d) => { if (sidebarLoaded) { try { sidebar.postMessage("recommendationsResult", d); } catch (e) {} } });
 iina.global.onMessage("cp-downloads", (d) => {
   if (sidebarLoaded) { try { sidebar.postMessage("downloads", d); } catch (e) {} }
   try { swapInDownloads(d); } catch (e) { log.log("Tokki Play download swap failed: " + e.message); }
@@ -1635,6 +1637,8 @@ function ensureSidebar() {
   sidebar.onMessage("toggleFavorite", (d) => { try { iina.global.postMessage("cp-toggleFavorite", d); } catch (e) {} });
   sidebar.onMessage("toggleWatchLater", (d) => { try { iina.global.postMessage("cp-toggleWatchLater", d); } catch (e) {} });
   sidebar.onMessage("removeProgress", (d) => { try { iina.global.postMessage("cp-removeProgress", d); } catch (e) {} });
+  sidebar.onMessage("getRecommendations", (d) => { try { iina.global.postMessage("cp-getRecommendations", d); } catch (e) {} });
+  sidebar.onMessage("dismissRec", (d) => { try { iina.global.postMessage("cp-dismissRec", d); } catch (e) {} });
 
   sidebar.onMessage("lbRating", async (d) => {
     const id = d && /^tt\d+$/.test(d.id || "") ? d.id : null;

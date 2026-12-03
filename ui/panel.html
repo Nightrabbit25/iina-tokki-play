@@ -576,6 +576,20 @@
       .cw-row .acts { display: flex; gap: 6px; align-items: center; flex: none; }
       .cw-row .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 
+      /* For You Recommendations View */
+      .fy-head {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 10px; margin-bottom: 16px;
+      }
+      .fy-title-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+      .fy-title-wrap h1 { margin: 0; font-size: 18px; font-weight: 750; }
+      .fy-tags { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+      .fy-tag {
+        font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+        background: var(--accent-soft); border: 1px solid var(--border-accent); color: var(--accent-hi);
+      }
+      .fy-refresh { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; font-size: 12px; }
+
       /* Movie & Series Detail Hero */
       .mv-hero {
         position: relative; border-radius: 16px; overflow: hidden;
@@ -713,6 +727,7 @@
         <symbol id="i-subtitles" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 13h4M13 13h4M7 16h2M11 16h6"/></symbol>
         <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="18" r="1.4" fill="currentColor" stroke="none"/></symbol>
         <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+        <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16.2,7.8 14.1,14.1 7.8,16.2 9.9,9.9" fill="currentColor" stroke="none"/></symbol>
       </defs>
     </svg>
     <div id="sbBackdrop" class="sb-backdrop"></div>
@@ -726,6 +741,7 @@
         <div class="sb-group">
           <div class="sb-label">Каталог</div>
           <button class="sb-item active" type="button" data-cat="home"><span class="sb-ico"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg></span><span class="sb-txt">Обзор</span></button>
+          <button class="sb-item" type="button" data-cat="forYou"><span class="sb-ico"><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg></span><span class="sb-txt">Лента рекомендаций</span></button>
           <button class="sb-item" type="button" data-cat="movies"><span class="sb-ico"><svg class="ico" aria-hidden="true"><use href="#i-film"/></svg></span><span class="sb-txt">Фильмы</span></button>
           <button class="sb-item" type="button" data-cat="series"><span class="sb-ico"><svg class="ico" aria-hidden="true"><use href="#i-tv"/></svg></span><span class="sb-txt">Сериалы</span></button>
           <button class="sb-item" type="button" data-cat="anime"><span class="sb-ico"><svg class="ico" aria-hidden="true"><use href="#i-sparkles"/></svg></span><span class="sb-txt">Аниме</span></button>
@@ -761,6 +777,7 @@
           </div>
           <div id="quickCats" class="quick-cats">
             <button class="chip active" type="button" data-cat="home">Обзор</button>
+            <button class="chip" type="button" data-cat="forYou">Рекомендации</button>
             <button class="chip" type="button" data-cat="movies">Фильмы</button>
             <button class="chip" type="button" data-cat="series">Сериалы</button>
             <button class="chip" type="button" data-cat="anime">Аниме</button>
@@ -829,6 +846,7 @@
             </div>
           </div>
           <div id="continueView" class="list hidden"></div>
+          <div id="forYouView" class="hidden"></div>
           <div id="favoritesView" class="grid hidden"></div>
           <div id="watchLaterView" class="grid hidden"></div>
         </div>
@@ -1011,8 +1029,8 @@
         cinemetaUrl: "https://v3-cinemeta.strem.io",
         torrentioUrl: "https://torrentio.strem.fun"
       };
-      var APP_STATE = { favorites: [], watchLater: [], continueWatching: [], progressByMedia: {} };
-      var activeTab = "home"; // "home" | category key | "continue" | "favorites" | "watchLater"
+      var APP_STATE = { favorites: [], watchLater: [], continueWatching: [], dismissedIds: [], progressByMedia: {} };
+      var activeTab = "home"; // "home" | category key | "forYou" | "continue" | "favorites" | "watchLater"
       function CINEMETA() { return (CONFIG.cinemetaUrl || "").replace(/\/+$/, ""); }
       function csv(s) { return String(s || "").split(",").map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean); }
       var current = { id: null, name: "", poster: "", releaseInfo: "", seasons: [], activeSeason: null };
@@ -1684,6 +1702,7 @@
         var ratingVal = m.imdbRating ? String(m.imdbRating) : (m.voteAverage >= 1 ? Number(m.voteAverage).toFixed(1) : "");
         var tagLabel = isAnime ? "ANIME" : (isMovie ? "MOVIE" : "SERIES");
         var subDate = (isUp && shortRel) ? shortRel : (m.releaseInfo || "");
+        var subText = m.reason ? m.reason : [subDate, (m.genres || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ");
         tile.innerHTML =
           '<div class="poster"><span class="tag">' + tagLabel + "</span>" + poster +
           '<span class="playhint" aria-hidden="true">' + ico("play", "ico-sm ico-fill") + "</span>" +
@@ -1696,7 +1715,7 @@
           (ratingVal ? '<span class="rbadge">' + ico("star-fill", "ico-xs") + " " + escapeHtml(ratingVal) + "</span>" : "") +
           (isMovie ? '<span class="dls"></span>' : "") + "</div>" +
           '<div class="t">' + escapeHtml(m.name) + "</div>" +
-          '<div class="y">' + escapeHtml([subDate, (m.genres || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ")) + "</div>";
+          '<div class="y" title="' + escapeHtml(subText) + '">' + escapeHtml(subText) + "</div>";
         tile.addEventListener("click", function () { pickMeta(m); });
 
         var favBtn = tile.querySelector(".qbtn.fav");
@@ -2829,6 +2848,143 @@
         selectCategory(tab);
       }
 
+      var forYouData = null, forYouLoading = false, forYouSeq = 0;
+
+      function recKey(m) {
+        if (!m) return "";
+        if (m.id) return "id:" + m.id;
+        if (m._tmdb && m._tmdb.id != null) return "t:" + m._tmdb.media + ":" + m._tmdb.id;
+        return "n:" + (m.name || "");
+      }
+
+      function dismissRec(m, tile) {
+        try { hcHide(); } catch (e) {}
+        var board = tile && tile.closest(".board");
+        if (tile) tile.remove();
+        if (board && !board.querySelector(".tile")) board.remove();
+        var k = recKey(m);
+        if (forYouData) {
+          forYouData.forYou = (forYouData.forYou || []).filter(function (x) { return recKey(x) !== k; });
+          forYouData.seedShelves = (forYouData.seedShelves || []).map(function (sh) {
+            return Object.assign({}, sh, { items: (sh.items || []).filter(function (x) { return recKey(x) !== k; }) });
+          }).filter(function (sh) { return sh.items.length > 0; });
+          forYouData.genreShelves = (forYouData.genreShelves || []).map(function (sh) {
+            return Object.assign({}, sh, { items: (sh.items || []).filter(function (x) { return recKey(x) !== k; }) });
+          }).filter(function (sh) { return sh.items.length > 0; });
+        }
+        whenBridge(function (b) { b.postMessage("dismissRec", { item: m }); });
+      }
+
+      function renderForYouView(data) {
+        var box = $("forYouView");
+        if (!box) return;
+        box.innerHTML = "";
+
+        var head = document.createElement("div");
+        head.className = "fy-head";
+        var left = document.createElement("div");
+        left.className = "fy-title-wrap";
+        var h1 = document.createElement("h1");
+        h1.textContent = "Лента рекомендаций";
+        left.appendChild(h1);
+        if (data && Array.isArray(data.topGenres) && data.topGenres.length) {
+          var tags = document.createElement("div");
+          tags.className = "fy-tags";
+          data.topGenres.slice(0, 4).forEach(function (g) {
+            var sp = document.createElement("span");
+            sp.className = "fy-tag";
+            sp.textContent = g;
+            tags.appendChild(sp);
+          });
+          left.appendChild(tags);
+        }
+        var refBtn = document.createElement("button");
+        refBtn.type = "button";
+        refBtn.className = "ghost fy-refresh";
+        refBtn.innerHTML = ico("refresh", "ico-xs") + " Обновить";
+        refBtn.disabled = !!forYouLoading;
+        refBtn.addEventListener("click", function () { loadForYou(true); });
+        head.appendChild(left);
+        head.appendChild(refBtn);
+        box.appendChild(head);
+
+        if (forYouLoading && !data) {
+          box.innerHTML += '<div class="empty">Подбираем рекомендации…</div>';
+          return;
+        }
+        if (!data || !data.ok) {
+          var errMsg = (data && data.message) ? escapeHtml(data.message) : "Не удалось загрузить рекомендации.";
+          box.innerHTML += '<div class="empty">' + errMsg + "</div>";
+          return;
+        }
+        if (!data.hasTasteData) {
+          var emp = document.createElement("div");
+          emp.className = "empty";
+          emp.innerHTML = 'Посмотрите несколько тайтлов или добавьте в «Избранное», чтобы собрать ленту рекомендаций.<br><br>';
+          var goHomeBtn = document.createElement("button");
+          goHomeBtn.type = "button";
+          goHomeBtn.textContent = "Открыть каталог";
+          goHomeBtn.addEventListener("click", function () { selectCategory("home"); });
+          emp.appendChild(goHomeBtn);
+          box.appendChild(emp);
+          return;
+        }
+
+        function appendShelf(title, items) {
+          if (!items || !items.length) return;
+          var sec = document.createElement("div");
+          sec.className = "board";
+          var bHead = document.createElement("div");
+          bHead.className = "board-head";
+          var h2 = document.createElement("h2");
+          h2.textContent = title;
+          bHead.appendChild(h2);
+          sec.appendChild(bHead);
+          var grid = document.createElement("div");
+          grid.className = "grid";
+          renderCards(grid, items, function (m, tile) { dismissRec(m, tile); });
+          sec.appendChild(grid);
+          box.appendChild(sec);
+        }
+
+        appendShelf("Подобрано для вас", data.forYou || []);
+        (data.seedShelves || []).forEach(function (sh) {
+          appendShelf("Похоже на «" + sh.seedTitle + "»", sh.items || []);
+        });
+        (data.genreShelves || []).forEach(function (sh) {
+          appendShelf(sh.title, sh.items || []);
+        });
+
+        if (!box.querySelector(".board")) {
+          var none = document.createElement("div");
+          none.className = "empty";
+          none.textContent = "Новых рекомендаций пока не найдено.";
+          box.appendChild(none);
+        }
+      }
+
+      function loadForYou(forceRefresh) {
+        if (forYouLoading) return;
+        if (!forceRefresh && forYouData) {
+          renderForYouView(forYouData);
+          return;
+        }
+        forYouLoading = true;
+        var seq = ++forYouSeq;
+        renderForYouView(forYouData);
+        bridgeCall("getRecommendations", { forceRefresh: !!forceRefresh }).then(function (res) {
+          if (seq !== forYouSeq) return;
+          forYouLoading = false;
+          forYouData = res || { ok: false };
+          if (activeTab === "forYou" && !$("q").value.trim()) renderForYouView(forYouData);
+        }).catch(function (err) {
+          if (seq !== forYouSeq) return;
+          forYouLoading = false;
+          forYouData = { ok: false, message: err.message };
+          if (activeTab === "forYou" && !$("q").value.trim()) renderForYouView(forYouData);
+        });
+      }
+
       // Show search results when searching, otherwise show active category or library tab.
       function updateHome() {
         var searching = !!$("q").value.trim();
@@ -2841,6 +2997,7 @@
         $("discover").classList.toggle("hidden", !isHome);
         $("categoryView").classList.toggle("hidden", !isCat);
         $("nowPlaying").classList.toggle("hidden", !isHome || !(nowPlaying && (nowPlaying.title || (nowPlaying.people && nowPlaying.people.length))));
+        $("forYouView").classList.toggle("hidden", searching || activeTab !== "forYou");
         $("continueView").classList.toggle("hidden", searching || activeTab !== "continue");
         $("favoritesView").classList.toggle("hidden", searching || activeTab !== "favorites");
         $("watchLaterView").classList.toggle("hidden", searching || activeTab !== "watchLater");
@@ -2860,7 +3017,8 @@
           if ($("homeContinue")) $("homeContinue").classList.add("hidden");
         }
         if (!searching) {
-          if (activeTab === "continue") renderContinueView();
+          if (activeTab === "forYou") loadForYou(false);
+          else if (activeTab === "continue") renderContinueView();
           else if (activeTab === "favorites") renderListTab($("favoritesView"), APP_STATE.favorites, "Список «Избранное» пуст.", "favorites");
           else if (activeTab === "watchLater") renderListTab($("watchLaterView"), APP_STATE.watchLater, "Список «Смотреть позже» пуст.", "watchLater");
         }
@@ -4275,7 +4433,9 @@
             APP_STATE.favorites = Array.isArray(d.favorites) ? d.favorites : [];
             APP_STATE.watchLater = Array.isArray(d.watchLater) ? d.watchLater : [];
             APP_STATE.continueWatching = Array.isArray(d.continueWatching) ? d.continueWatching : [];
+            APP_STATE.dismissedIds = Array.isArray(d.dismissedIds) ? d.dismissedIds : [];
             APP_STATE.progressByMedia = d.progressByMedia && typeof d.progressByMedia === "object" ? d.progressByMedia : {};
+            if (activeTab !== "forYou") forYouData = null;
             setupDiscover();
             if (view === "series" && current.id) refreshButtons();
             if (view === "movie" && movieCtx) refreshMovieButtons();
@@ -4286,6 +4446,7 @@
         b.onMessage("searchStreamsResult", resolveRpc);
         b.onMessage("playResult", resolveRpc);
         b.onMessage("resumeResult", resolveRpc);
+        b.onMessage("recommendationsResult", resolveRpc);
         b.onMessage("openTitle", function (d) {
           if (!d || !d.id) return;
           show("search");
