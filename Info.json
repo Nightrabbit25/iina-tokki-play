@@ -1,9 +1,9 @@
 {
   "name": "Tokki Play",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "identifier": "com.nightrabbitlab.tokkiplay",
   "ghRepo": "Nightrabbit25/iina-tokki-play",
-  "ghVersion": 11,
+  "ghVersion": 12,
   "author": {
     "name": "Night Rabbit Lab"
   },
