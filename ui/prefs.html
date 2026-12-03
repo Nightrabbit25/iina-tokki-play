@@ -7,32 +7,31 @@
         color-scheme: dark light;
         --accent: #38a845;
         --accent-soft: rgba(56, 168, 69, 0.12);
-        --accent-border: rgba(56, 168, 69, 0.34);
         --card-bg: rgba(128, 128, 138, 0.08);
         --card-border: rgba(128, 128, 138, 0.22);
         --input-bg: rgba(255, 255, 255, 0.72);
         --input-border: rgba(128, 128, 138, 0.34);
+        --muted: rgba(128, 128, 138, 0.9);
       }
       @media (prefers-color-scheme: dark) {
         :root {
           --accent: #6FE074;
           --accent-soft: rgba(111, 224, 116, 0.12);
-          --accent-border: rgba(111, 224, 116, 0.32);
           --card-bg: #12151D;
           --card-border: rgba(255, 255, 255, 0.09);
           --input-bg: #141821;
           --input-border: rgba(255, 255, 255, 0.14);
+          --muted: #9AA3B5;
         }
       }
       * { box-sizing: border-box; }
       body {
         font: 13px/1.5 -apple-system, "SF Pro Text", system-ui, sans-serif;
-        padding: 8px 6px 16px;
+        padding: 8px 6px 20px;
         accent-color: var(--accent);
       }
       .prefs-banner {
-        display: flex; align-items: center; justify-content: space-between; gap: 12px;
-        flex-wrap: wrap;
+        display: flex; align-items: center;
         background: var(--card-bg); border: 1px solid var(--card-border);
         border-radius: 12px; padding: 12px 14px; margin-bottom: 18px;
       }
@@ -42,16 +41,8 @@
         .logo-light { display: none; }
         .logo-dark { display: block; }
       }
-      .prefs-pill {
-        display: inline-flex; align-items: center; gap: 6px;
-        font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-        background: var(--accent-soft); border: 1px solid var(--accent-border);
-        color: var(--accent);
-      }
-      .prefs-pill i {
-        width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block;
-      }
       label.title { font-weight: 600; display: block; margin-bottom: 5px; }
+      label.sub-label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
       input[type="text"] {
         width: 100%; padding: 7px 10px; border-radius: 8px;
         background: var(--input-bg); border: 1px solid var(--input-border);
@@ -63,24 +54,18 @@
         box-shadow: 0 0 0 3px var(--accent-soft);
       }
       input.short { width: 120px; }
-      .quality { display: flex; gap: 16px; margin-top: 5px; }
+      .quality { display: flex; gap: 16px; margin-top: 5px; flex-wrap: wrap; row-gap: 6px; }
       .quality label { font-weight: 400; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
-      .check { display: flex; align-items: flex-start; gap: 9px; }
-      .check input { margin-top: 3px; cursor: pointer; }
-      .pref-section { margin-bottom: 18px; }
-      .grid2 { display: flex; gap: 16px; flex-wrap: wrap; }
+      .check { display: flex; align-items: center; gap: 9px; }
+      .check input { margin: 0; cursor: pointer; }
+      .check label.title { margin-bottom: 0; font-weight: 500; cursor: pointer; }
+      .pref-section { margin-bottom: 16px; }
+      .grid2 { display: flex; gap: 14px; flex-wrap: wrap; }
       .grid2 > div { flex: 1; min-width: 160px; }
       h3 {
         font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
-        color: var(--accent); margin: 24px 0 12px;
+        color: var(--accent); margin: 22px 0 12px;
         border-top: 1px solid var(--card-border); padding-top: 14px;
-      }
-      .dedication { text-align: center; opacity: .65; font-size: 11px; margin: 28px 0 6px; }
-      .dedication .heart { color: #e5536f; }
-      .dedication .sel { -webkit-user-select: text; user-select: text; }
-      code {
-        font-family: ui-monospace, Menlo, monospace; font-size: 11.5px;
-        padding: 1px 5px; border-radius: 4px; background: var(--card-bg);
       }
     </style>
   </head>
@@ -88,42 +73,32 @@
     <div class="prefs-banner">
       <img src="assets/logo-light.png" alt="Tokki Play" class="prefs-logo logo-light" />
       <img src="assets/logo-dark.png" alt="Tokki Play" class="prefs-logo logo-dark" />
-      <span class="prefs-pill"><i aria-hidden="true"></i>TorBox · Zero Direct P2P</span>
     </div>
+
     <div class="pref-section">
-      <label class="title">TorBox API Token (Zero Direct P2P)</label>
-      <input type="text" data-pref-key="torboxApiKey" placeholder="Вставьте ваш TorBox API-ключ (torbox.app/settings)" />
-      <p class="small secondary pref-help">
-        <b>Строго через TorBox:</b> весь медиатрафик (стриминг и загрузки) идёт исключительно через
-        <code>https://api.torbox.app</code> по HTTPS. Прямой P2P/BitTorrent и открытие
-        <code>magnet:</code>-ссылок в IINA полностью отключены. Получите ключ на
-        <code>torbox.app/settings</code>.
-      </p>
+      <label class="title">TorBox API Token</label>
+      <input type="text" data-pref-key="torboxApiKey" placeholder="torbox.app/settings" />
     </div>
 
     <h3>Индексаторы поиска</h3>
 
     <div class="pref-section">
       <label class="title">Режим индексаторов</label>
-      <div class="quality" style="flex-wrap: wrap; row-gap: 6px;">
+      <div class="quality">
         <label><input type="radio" name="indexerMode" value="torrentio" data-pref-key /> Torrentio</label>
         <label><input type="radio" name="indexerMode" value="jacred" data-pref-key /> JacRed</label>
         <label><input type="radio" name="indexerMode" value="prowlarr" data-pref-key /> Prowlarr</label>
         <label><input type="radio" name="indexerMode" value="combined" data-pref-key /> Combined (Все)</label>
       </div>
-      <p class="small secondary pref-help">
-        Индексаторы отдают только метаданные раздач (<code>infoHash</code> / <code>magnet</code>),
-        которые затем проверяются и воспроизводятся исключительно через TorBox API.
-      </p>
     </div>
 
     <div class="pref-section grid2">
       <div>
         <label class="title">JacRed URL</label>
-        <input type="text" data-pref-key="jacredUrl" placeholder="http://127.0.0.1:9117 или https://jacred.xyz" />
+        <input type="text" data-pref-key="jacredUrl" placeholder="http://127.0.0.1:9117" />
       </div>
       <div>
-        <label class="title">JacRed API key <span class="small secondary">(optional)</span></label>
+        <label class="title">JacRed API key</label>
         <input type="text" data-pref-key="jacredApiKey" placeholder="опционально" />
       </div>
     </div>
@@ -135,14 +110,14 @@
       </div>
       <div>
         <label class="title">Prowlarr API key</label>
-        <input type="text" data-pref-key="prowlarrApiKey" placeholder="X-Api-Key из Prowlarr" />
+        <input type="text" data-pref-key="prowlarrApiKey" placeholder="X-Api-Key" />
       </div>
     </div>
 
     <div class="pref-section grid2">
       <div>
-        <label class="title">Fallback Indexer URL <span class="small secondary">(generic)</span></label>
-        <input type="text" data-pref-key="indexerUrl" placeholder="используется если JacRed/Prowlarr URL пуст" />
+        <label class="title">Fallback Indexer URL</label>
+        <input type="text" data-pref-key="indexerUrl" placeholder="опционально" />
       </div>
       <div>
         <label class="title">Fallback Indexer API key</label>
@@ -150,7 +125,7 @@
       </div>
     </div>
 
-    <h3>Приоритет русской озвучки и фильтрация</h3>
+    <h3>Озвучка и фильтрация</h3>
 
     <div class="pref-section grid2">
       <div>
@@ -164,17 +139,12 @@
     </div>
 
     <div class="pref-section">
-      <label class="title">Фильтрация релизов без русской озвучки</label>
-      <div class="quality" style="flex-wrap: wrap; row-gap: 6px;">
-        <label><input type="radio" name="streamFilterMode" value="ru_only_fallback" data-pref-key /> Только RU озвучка (показать остальные, если RU нет)</label>
-        <label><input type="radio" name="streamFilterMode" value="ru_only_strict" data-pref-key /> Строго только RU озвучка</label>
-        <label><input type="radio" name="streamFilterMode" value="all" data-pref-key /> Все с бейджами и сортировкой</label>
+      <label class="title">Фильтрация релизов</label>
+      <div class="quality">
+        <label><input type="radio" name="streamFilterMode" value="ru_only_fallback" data-pref-key /> Только RU (fallback)</label>
+        <label><input type="radio" name="streamFilterMode" value="ru_only_strict" data-pref-key /> Строго только RU</label>
+        <label><input type="radio" name="streamFilterMode" value="all" data-pref-key /> Все</label>
       </div>
-      <p class="small secondary pref-help">
-        Релизы только с русскими субтитрами (<code>Rus Sub</code> / <code>Subtitles</code>) не считаются
-        русской озвучкой и всегда стоят ниже дубляжа и студийных озвучек (LostFilm, HDRezka,
-        Кубик в кубе, AniLibria, RHS и др.).
-      </p>
     </div>
 
     <div class="pref-section">
@@ -185,50 +155,26 @@
         <label><input type="radio" name="preferredQuality" value="1080p" data-pref-key /> 1080p</label>
         <label><input type="radio" name="preferredQuality" value="2160p" data-pref-key /> 4K</label>
       </div>
-      <p class="small secondary pref-help">
-        Preferred when an instant stream exists in this quality; otherwise the best
-        available instant stream is played. Picking 4K also re-enables 4K/HDR picks
-        below.
-      </p>
     </div>
 
     <div class="pref-section">
       <div class="check">
-        <input type="checkbox" data-pref-key="avoid3D" />
-        <div>
-          <label class="title">Avoid 3D / side-by-side releases</label>
-          <p class="small secondary pref-help">
-            Stops 3D, SBS, half-OU and anaglyph releases (e.g. a double-width
-            <code>3840×1080</code> file) from being auto-picked. They stay in the list
-            so you can still switch to one in IINA.
-          </p>
-        </div>
+        <input type="checkbox" data-pref-key="avoid3D" id="p-avoid3D" />
+        <label class="title" for="p-avoid3D">Avoid 3D / side-by-side releases</label>
       </div>
     </div>
 
     <div class="pref-section">
       <div class="check">
-        <input type="checkbox" data-pref-key="avoidHardSubs" />
-        <div>
-          <label class="title">Avoid hard-subbed &amp; foreign-site releases</label>
-          <p class="small secondary pref-help">
-            Down-ranks releases with burned-in subtitles (e.g. <code>CHS&amp;ENG</code>) and rips from foreign sites. They stay in the list so you can still switch to one in IINA.
-          </p>
-        </div>
+        <input type="checkbox" data-pref-key="avoidHardSubs" id="p-avoidHardSubs" />
+        <label class="title" for="p-avoidHardSubs">Avoid hard-subbed &amp; foreign-site releases</label>
       </div>
     </div>
 
     <div class="pref-section">
       <div class="check">
-        <input type="checkbox" data-pref-key="avoidHDR" />
-        <div>
-          <label class="title">Avoid 4K / HDR releases</label>
-          <p class="small secondary pref-help">
-            Down-ranks 2160p, HDR and Dolby Vision picks (which can look washed out on
-            an SDR display) — unless Preferred quality above is set to 4K. Still
-            switchable in IINA.
-          </p>
-        </div>
+        <input type="checkbox" data-pref-key="avoidHDR" id="p-avoidHDR" />
+        <label class="title" for="p-avoidHDR">Avoid 4K / HDR releases</label>
       </div>
     </div>
 
@@ -237,119 +183,59 @@
     <div class="pref-section grid2">
       <div>
         <label class="title">Languages you understand</label>
-        <input type="text" data-pref-key="understoodLangs" placeholder="en,hi,te" />
-        <p class="small secondary pref-help">
-          ISO codes, comma-separated. Used by the <code>orig</code> token below.
-        </p>
+        <input type="text" data-pref-key="understoodLangs" placeholder="ru,en" />
       </div>
       <div>
         <label class="title">Subtitle languages</label>
-        <input type="text" data-pref-key="subtitleLangs" placeholder="en" />
-        <p class="small secondary pref-help">
-          First one is fetched from OpenSubtitles if the stream has no sub track.
-        </p>
+        <input type="text" data-pref-key="subtitleLangs" placeholder="ru,en" />
       </div>
     </div>
 
     <div class="pref-section">
       <label class="title">Audio priority</label>
-      <input type="text" data-pref-key="audioPriority" placeholder="orig,te,en" />
-      <p class="small secondary pref-help">
-        Ordered, comma-separated. Tokens are language codes or <code>orig</code> (the
-        title's original language). <code>orig</code> only wins when the original is one
-        of the languages you understand; otherwise the next token (a dub) is used.
-        Default <code>orig,te,en</code> = "original if I understand it, else a Telugu
-        dub, else English". Note this order is global, so a non-understood original (say
-        Korean) prefers a Telugu dub over English — use <code>orig,en</code> to always
-        fall back to English instead.
-      </p>
+      <input type="text" data-pref-key="audioPriority" placeholder="ru,en,orig" />
     </div>
 
     <h3>Discover</h3>
 
-    <div class="pref-section">
-      <p class="small secondary pref-help">
-        <b>Discover language &amp; genre</b> are chosen right on the Discover screen
-        (the <b>Language</b> and <b>Genre</b> dropdowns at the top) — pick any
-        languages by name, no codes. Your language choice is remembered. Language
-        filtering only re-ranks the boards when a TMDB key is set below; with
-        Cinemeta alone, Discover is global.
-      </p>
-    </div>
-
-    <div class="pref-section">
-      <label class="title">TMDB key <span class="small secondary">(optional)</span></label>
-      <input type="text" data-pref-key="tmdbApiKey" placeholder="paste your own TMDB API key or Read Access Token" />
-      <p class="small secondary pref-help">
-        Leave blank and Discover still works, powered by Cinemeta (Popular / New /
-        Top-Rated with a genre filter) — no key needed. Add your <b>own</b> free key
-        to unlock language- and region-aware boards ("Popular in Telugu") and real
-        Trending. Get one at <code>themoviedb.org</code> ▸ Settings ▸ API — either the
-        <b>API Key</b> (v3, short) or the <b>API Read Access Token</b> (v4, long
-        <code>ey…</code>) works; it's auto-detected. Stored only in your local IINA
-        preferences — it is never bundled with the plugin or shared, so no one needs
-        anyone else's token.
-      </p>
-    </div>
-
-    <div class="pref-section">
-      <label class="title">OMDb key <span class="small secondary">(optional)</span></label>
-      <input type="text" data-pref-key="omdbApiKey" placeholder="paste your own OMDb API key" />
-      <p class="small secondary pref-help">
-        Hovering a title or episode in the sidebar shows a summary, cast, director and
-        ratings. IMDb comes from Cinemeta and Letterboxd (movies) is fetched directly —
-        no key needed. Add a free key from <code>omdbapi.com/apikey.aspx</code> to also
-        show the <b>Rotten Tomatoes</b> score. Stored only in your local IINA preferences.
-      </p>
+    <div class="pref-section grid2">
+      <div>
+        <label class="title">TMDB key</label>
+        <input type="text" data-pref-key="tmdbApiKey" placeholder="TMDB API key" />
+      </div>
+      <div>
+        <label class="title">OMDb key</label>
+        <input type="text" data-pref-key="omdbApiKey" placeholder="OMDb API key" />
+      </div>
     </div>
 
     <h3>Reliability &amp; resume</h3>
 
     <div class="pref-section">
       <div class="check">
-        <input type="checkbox" data-pref-key="failoverEnabled" />
-        <div>
-          <label class="title">Switch stream if one stalls or won't open</label>
-          <p class="small secondary pref-help">
-            When a stream never opens or stalls for about 20 seconds, switch to the next alternate and carry on from the same spot (up to two tries per episode).
-          </p>
-        </div>
+        <input type="checkbox" data-pref-key="failoverEnabled" id="p-failover" />
+        <label class="title" for="p-failover">Switch stream if one stalls or won't open</label>
       </div>
     </div>
 
     <div class="pref-section">
       <div class="check">
-        <input type="checkbox" data-pref-key="preResolve" />
-        <div>
-          <label class="title">Get the next episode ready</label>
-          <p class="small secondary pref-help">
-            About two minutes before an episode ends, resolve the next link in the background so the hand-off is quicker.
-          </p>
-        </div>
+        <input type="checkbox" data-pref-key="preResolve" id="p-preresolve" />
+        <label class="title" for="p-preresolve">Get the next episode ready</label>
       </div>
     </div>
 
     <div class="pref-section">
       <div class="check">
-        <input type="checkbox" data-pref-key="resumeEnabled" />
-        <div>
-          <label class="title">Remember where I stopped</label>
-          <p class="small secondary pref-help">
-            Save exact season, episode, position, TorBox source, and selected audio studio.
-          </p>
-        </div>
+        <input type="checkbox" data-pref-key="resumeEnabled" id="p-resume" />
+        <label class="title" for="p-resume">Remember where I stopped</label>
       </div>
     </div>
 
     <div class="pref-section">
       <div class="check">
-        <input type="checkbox" data-pref-key="autoResume" />
-        <div>
-          <label class="title">Автопродолжение при открытии тайтла с прогрессом</label>
-          <p class="small secondary pref-help">
-            При открытии тайтла из «Продолжить просмотр» сразу запрашивает свежую ссылку у TorBox для того же источника и перематывает на сохранённую секунду.
-          </p>
-        </div>
+        <input type="checkbox" data-pref-key="autoResume" id="p-autoresume" />
+        <label class="title" for="p-autoresume">Автопродолжение при открытии тайтла с прогрессом</label>
       </div>
     </div>
 
@@ -357,79 +243,40 @@
 
     <div class="pref-section">
       <div class="check">
-        <input type="checkbox" data-pref-key="clickableOverlay" />
-        <div>
-          <label class="title">Clickable skip buttons &amp; recommendations (can crash IINA)</label>
-          <p class="small secondary pref-help">
-            Off by default. A clickable on-video overlay triggers a crash in some IINA
-            versions when the mouse moves over the window. With it off, skip with the
-            shortcuts below (the card shows the keys), intros still auto-skip, and
-            "More like this" is display-only.
-          </p>
-        </div>
+        <input type="checkbox" data-pref-key="clickableOverlay" id="p-clickable" />
+        <label class="title" for="p-clickable">Clickable skip buttons &amp; recommendations</label>
       </div>
     </div>
 
     <div class="pref-section">
       <div class="check">
-        <input type="checkbox" data-pref-key="pauseInfo" />
-        <div>
-          <label class="title">Show info when paused</label>
-          <p class="small secondary pref-help">
-            Pause a Tokki Play title or episode and, after a second, a panel slides in
-            with the summary, ratings, cast, director and a "More like this" row.
-            Click a recommendation to open it in the sidebar.
-          </p>
-        </div>
+        <input type="checkbox" data-pref-key="pauseInfo" id="p-pauseinfo" />
+        <label class="title" for="p-pauseinfo">Show info when paused</label>
       </div>
     </div>
 
     <div class="pref-section">
       <div class="check">
-        <input type="checkbox" data-pref-key="skipEnabled" />
-        <div>
-          <label class="title">Show skip &amp; next-episode controls</label>
-          <p class="small secondary pref-help">
-            Reads the chapter markers embedded in each file ("Recap", "Intro",
-            "End Credits", …) and shows an in-player button to skip them. Files
-            without named chapters show nothing. All timing comes from the file —
-            nothing is hardcoded per show.
-          </p>
-        </div>
+        <input type="checkbox" data-pref-key="skipEnabled" id="p-skip" />
+        <label class="title" for="p-skip">Show skip &amp; next-episode controls</label>
       </div>
     </div>
 
     <div class="pref-section grid2">
       <div>
-        <label class="title">Auto-skip intro after</label>
+        <label class="title">Auto-skip intro after (sec)</label>
         <input type="text" class="short" data-pref-key="autoSkipIntroSecs" placeholder="5" />
-        <p class="small secondary pref-help">
-          Seconds the "Skip Intro" button counts down before skipping on its own.
-          <code>0</code> = show the button but never auto-skip (click only).
-        </p>
       </div>
       <div>
-        <label class="title">Up-next countdown</label>
+        <label class="title">Up-next countdown (sec)</label>
         <input type="text" class="short" data-pref-key="nextUpCountdownSecs" placeholder="5" />
-        <p class="small secondary pref-help">
-          Seconds before auto-advancing when the end credits start (no post-credits
-          scene). Click the button to go now.
-        </p>
       </div>
     </div>
 
     <div class="pref-section">
       <div class="check">
-        <input type="checkbox" data-pref-key="autoPlayNext" />
-        <div>
-          <label class="title">Auto-play the next episode on credits</label>
-          <p class="small secondary pref-help">
-            When the credits start and there's no post-credits scene, advance
-            automatically after the countdown above. Off = show a "Next Episode"
-            button but wait for a click. A post-credits scene is always jumped to
-            (then a manual Next button); the last episode shows nothing.
-          </p>
-        </div>
+        <input type="checkbox" data-pref-key="autoPlayNext" id="p-autoplay" />
+        <label class="title" for="p-autoplay">Auto-play the next episode on credits</label>
       </div>
     </div>
 
@@ -438,13 +285,6 @@
     <div class="pref-section">
       <label class="title">Download folder</label>
       <input type="text" data-pref-key="downloadDir" placeholder="~/Movies/TokkiPlay" />
-      <p class="small secondary pref-help">
-        Movies go in <code>Movies/Title (Year).mkv</code> and episodes in
-        <code>TV/Show/Season 01/Show - S01E01 - Title.mkv</code> — the layout Plex, Jellyfin
-        and Infuse recognise. Use the Download button on a movie, an episode or a whole season, or
-        <b>Plugins ▸ Download this</b> while playing; manage them under Downloads in the search
-        window or <b>Plugins ▸ Downloads…</b>.
-      </p>
     </div>
 
     <div class="pref-section">
@@ -460,11 +300,6 @@
     <div class="pref-section">
       <label class="title">Downloads at once</label>
       <input type="text" class="short" data-pref-key="maxDownloads" placeholder="2" />
-      <p class="small secondary pref-help">
-        The rest wait their turn. Downloads keep going when the window closes, resume
-        after a restart, and switch to the next stream if one fails. Downloaded titles
-        play from the file (no buffering) whenever you play them.
-      </p>
     </div>
 
     <h3>Advanced</h3>
@@ -472,23 +307,16 @@
     <div class="pref-section">
       <label class="title">Torrentio filters</label>
       <input type="text" data-pref-key="torrentioOptions" />
-      <p class="small secondary pref-help">
-        <code>|</code>-separated. Default
-        <code>sort=qualitysize|qualityfilter=cam,scr,unknown</code> hides cam/screener
-        rips. See the Torrentio configure page for all options.
-      </p>
     </div>
 
     <div class="pref-section grid2">
       <div>
         <label class="title">Alternate streams kept</label>
         <input type="text" class="short" data-pref-key="maxAlternates" placeholder="6" />
-        <p class="small secondary pref-help">How many switchable streams to keep per item.</p>
       </div>
       <div>
         <label class="title">Parallel lookups</label>
         <input type="text" class="short" data-pref-key="concurrency" placeholder="6" />
-        <p class="small secondary pref-help">Streams resolved at once when building a season.</p>
       </div>
     </div>
 
@@ -496,42 +324,34 @@
       <label class="title">Keyboard shortcuts</label>
       <div class="grid2">
         <div>
-          <p class="small secondary pref-help">Open search</p>
+          <label class="sub-label">Открыть поиск</label>
           <input type="text" data-pref-key="kbOpenPanel" placeholder="Ctrl+Alt+Meta+t" />
         </div>
         <div>
-          <p class="small secondary pref-help">Close search</p>
+          <label class="sub-label">Закрыть поиск</label>
           <input type="text" data-pref-key="kbClosePanel" placeholder="Ctrl+Alt+Meta+x" />
         </div>
       </div>
-      <div style="margin-top: 8px;">
-        <p class="small secondary pref-help">While a skip card is showing: skip now, and cancel the auto-skip countdown / dismiss the card</p>
-      </div>
       <div class="grid2" style="margin-top: 8px;">
         <div>
+          <label class="sub-label">Пропустить</label>
           <input type="text" data-pref-key="kbSkip" placeholder="Ctrl+Shift+Meta+s" />
         </div>
         <div>
+          <label class="sub-label">Отменить автопропуск</label>
           <input type="text" data-pref-key="kbCancel" placeholder="Ctrl+Shift+Meta+c" />
         </div>
       </div>
       <div class="grid2" style="margin-top: 8px;">
         <div>
-          <p class="small secondary pref-help">Next stream (optional)</p>
-          <input type="text" data-pref-key="kbNextStream" placeholder="blank — use the Streams menu" />
+          <label class="sub-label">Следующий поток</label>
+          <input type="text" data-pref-key="kbNextStream" placeholder="не задано" />
         </div>
         <div>
-          <p class="small secondary pref-help">Previous stream (optional)</p>
-          <input type="text" data-pref-key="kbPrevStream" placeholder="blank — use the Streams menu" />
+          <label class="sub-label">Предыдущий поток</label>
+          <input type="text" data-pref-key="kbPrevStream" placeholder="не задано" />
         </div>
       </div>
-      <p class="small secondary pref-help">
-        IINA format: <code>Ctrl</code>/<code>Alt</code>/<code>Shift</code>/<code>Meta</code>
-        (⌘) joined with <code>+</code>. Leave blank for no shortcut. Switching streams is
-        normally done from <b>Plugins ▸ Tokki Play ▸ Streams</b> while playing, so the stream
-        shortcuts are blank by default (they'd be easy to confuse with IINA's next/previous
-        <i>episode</i>). Changes apply after IINA restarts. <code>Meta</code> is ⌘.
-      </p>
     </div>
 
     <div class="pref-section grid2">
@@ -547,13 +367,6 @@
     <div class="pref-section">
       <label class="title">OpenSubtitles URL</label>
       <input type="text" data-pref-key="opensubtitlesUrl" placeholder="https://opensubtitles-v3.strem.io" />
-      <p class="small secondary pref-help">
-        Point these at your own mirrors if the public community addons are unavailable.
-      </p>
     </div>
-    <p class="dedication">
-      <b>Tokki Play</b> by <b>Night Rabbit Lab</b><br />
-      Based on <code>ContentPlay</code> by Arnav (<span class="sel">github.com/Arnav12S/iina-contentplay</span>)
-    </p>
   </body>
 </html>

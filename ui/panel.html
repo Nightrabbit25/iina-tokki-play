@@ -54,11 +54,11 @@
       }
 
       /* Scrollbars: standard scrollbar-color with legacy WebKit fallback */
-      .sidebar, .seasons, .ms-pop, #log {
+      .sidebar, .ms-pop, #log {
         scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
       }
       @supports not (scrollbar-color: auto) {
-        html, body, .sidebar, .seasons, .ms-pop, #log { scrollbar-width: auto; }
+        html, body, .sidebar, .ms-pop, #log { scrollbar-width: auto; }
         ::-webkit-scrollbar { width: 10px; height: 10px; }
         ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
         ::-webkit-scrollbar-thumb {
@@ -87,23 +87,22 @@
         background: var(--surface);
         border-right: 1px solid var(--border);
         display: flex; flex-direction: column; gap: 14px;
+        transition: width .18s ease, padding .18s ease;
       }
       .sb-brand {
-        padding: 2px 6px 12px;
+        padding: 4px 6px 12px;
         border-bottom: 1px solid var(--border);
-        display: flex; flex-direction: column; gap: 7px;
+        display: flex; align-items: center; justify-content: space-between; gap: 6px;
       }
-      .sb-logo { height: 26px; width: auto; max-width: 100%; display: block; object-fit: contain; object-position: left center; }
-      .sb-brand-sub {
-        display: inline-flex; align-items: center; gap: 6px; width: fit-content;
-        font-size: 10px; font-weight: 600; letter-spacing: .03em; color: var(--muted);
-        background: var(--panel); border: 1px solid var(--border);
-        padding: 2px 8px; border-radius: 999px;
+      .sb-logo { height: 26px; width: auto; max-width: 100%; display: block; object-fit: contain; object-position: left center; min-width: 0; }
+      .sb-logo-mark { display: none; height: 24px; width: 24px; object-fit: contain; cursor: pointer; flex: none; }
+      .sb-collapse {
+        width: 26px; height: 26px; padding: 0; border-radius: 7px; flex: none;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: transparent; border: 1px solid transparent; color: var(--muted);
       }
-      .sb-dot {
-        width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
-        box-shadow: 0 0 8px var(--accent); flex: none;
-      }
+      .sb-collapse:hover { background: var(--panel-hi); color: var(--text); border-color: var(--border); box-shadow: none; }
+      .sb-collapse svg { transition: transform .18s ease; }
       .sb-group { display: flex; flex-direction: column; gap: 2px; }
       .sb-label {
         font-size: 10px; font-weight: 700; text-transform: uppercase;
@@ -153,8 +152,22 @@
         }
         .sidebar.open { transform: translateX(0); }
         #menuToggle { display: inline-flex; align-items: center; justify-content: center; }
+        .sb-collapse { display: none; }
         .top-logo { display: block; }
         .quick-cats { display: flex; }
+      }
+      @media (min-width: 681px) {
+        body.sb-collapsed .sidebar { width: 58px; padding: 12px 7px 58px; align-items: center; }
+        body.sb-collapsed .sb-brand { flex-direction: column; justify-content: center; gap: 8px; padding: 2px 0 10px; width: 100%; }
+        body.sb-collapsed .sb-logo { display: none; }
+        body.sb-collapsed .sb-logo-mark { display: block; }
+        body.sb-collapsed .sb-collapse svg { transform: rotate(180deg); }
+        body.sb-collapsed .sb-label,
+        body.sb-collapsed .sb-item .sb-txt,
+        body.sb-collapsed .sb-item .sb-cnt { display: none; }
+        body.sb-collapsed .sb-group { width: 100%; align-items: center; }
+        body.sb-collapsed .sb-item { width: 40px; height: 36px; padding: 0; justify-content: center; }
+        body.sb-collapsed .sb-item.active { box-shadow: none; border: 1px solid var(--border-accent); }
       }
       @media (max-width: 460px) {
         .top-logo { display: none; }
@@ -311,7 +324,13 @@
       .hero .desc { font-size: 12px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
       .rowbtns { display: flex; gap: 7px; margin-bottom: 12px; flex-wrap: wrap; }
       .rowbtns button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-      .seasons { display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto; padding-bottom: 4px; }
+      .seasons {
+        display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      .seasons::-webkit-scrollbar { display: none; width: 0; height: 0; }
       .chip {
         flex: none; background: var(--panel); border: 1px solid var(--border); color: var(--muted);
         border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 500; cursor: pointer;
@@ -590,23 +609,27 @@
         color: var(--accent-hi);
       }
 
-      /* Stream Filters & Release Cards */
-      .st-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
-      .st-pillgroup { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-      .fpill {
-        background: var(--panel); color: var(--muted); border: 1px solid var(--border);
-        border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer;
-        display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      /* Stream Dropdowns & Release Cards */
+      .st-controls {
+        display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; margin-bottom: 10px;
       }
-      .fpill:hover { background: var(--panel-hi); color: var(--text); box-shadow: none; }
-      .fpill.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
-      /* Cache toggle echoes the green switch in the reference screen */
-      #mvCacheToggle, #stCacheToggle { gap: 6px; }
-      #mvCacheToggle::after, #stCacheToggle::after {
-        content: ""; width: 8px; height: 8px; border-radius: 50%;
-        background: var(--faint); transition: background .14s;
+      .st-field {
+        display: flex; flex-direction: column; gap: 4px; min-width: 120px; flex: 1 1 130px; max-width: 220px;
       }
-      #mvCacheToggle.active::after, #stCacheToggle.active::after { background: var(--accent-text); }
+      .st-field label {
+        font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--faint);
+      }
+      .st-field .fsel { width: 100%; }
+      .st-actions { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; padding-bottom: 2px; }
+      .st-check {
+        display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500;
+        color: var(--muted); cursor: pointer; white-space: nowrap;
+      }
+      .st-check input { margin: 0; accent-color: var(--accent); cursor: pointer; }
+      .st-refresh {
+        width: 30px; height: 30px; padding: 0; border-radius: 8px;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
 
       .st-card {
         display: flex; align-items: center; gap: 11px; background: var(--panel);
@@ -620,16 +643,16 @@
       .st-qbadge.q-1080 { background: rgba(111, 224, 116, 0.16); color: var(--accent-hi); border: 1px solid var(--border-accent); }
       .st-qbadge.q-720 { background: rgba(74, 168, 220, 0.18); color: #b6e3ff; border: 1px solid rgba(74, 168, 220, 0.3); }
       .st-hdr { font-size: 9.5px; font-weight: 700; color: #ffd966; letter-spacing: .04em; }
-      .st-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-      .st-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .st-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+      .st-head { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
       .st-voice { font-size: 13px; font-weight: 650; color: var(--text); display: inline-flex; align-items: center; gap: 5px; }
       .st-voice.ru { color: var(--accent-hi); }
       .st-voice.sub { color: #ffd58a; }
-      .st-tech { font-size: 10.5px; font-weight: 600; color: var(--muted); background: var(--panel-2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; }
-      .st-meta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-      .sbadge { font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--badge); color: var(--badge-text); display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
-      .sbadge.tb-ok { background: var(--accent-soft); color: var(--accent-hi); border: 1px solid var(--border-accent); }
-      .sbadge.tb-cloud { background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
+      .st-cache-tag {
+        font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 5px;
+        background: var(--accent-soft); color: var(--accent-hi); border: 1px solid var(--border-accent);
+      }
+      .st-subline { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .st-raw { font-size: 11px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .st-play { flex: none; width: 32px; height: 32px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
 
@@ -640,9 +663,6 @@
       #status { flex: 1; min-width: 0; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       #status.err { color: var(--err); cursor: pointer; }
       #cancel { padding: 3px 9px; font-size: 12px; }
-      .dedication { text-align: center; color: var(--faint); font-size: 11px; margin: 28px 0 4px; letter-spacing: .02em; }
-      .dedication .heart { color: #e5536f; }
-      .coffee { display: block; margin: 8px auto 0; padding: 4px 12px; font-size: 11px; border-radius: 999px; }
       #log { max-height: 160px; overflow: auto; margin: 0; padding: 6px 12px; border-bottom: 1px solid var(--border); font: 11px/1.4 ui-monospace, Menlo, monospace; color: var(--muted); white-space: pre-wrap; }
 
       /* Crisp monochrome SVG icon system */
@@ -692,6 +712,7 @@
         <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></symbol>
         <symbol id="i-subtitles" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 13h4M13 13h4M7 16h2M11 16h6"/></symbol>
         <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="18" r="1.4" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
       </defs>
     </svg>
     <div id="sbBackdrop" class="sb-backdrop"></div>
@@ -699,7 +720,8 @@
       <aside id="sidebar" class="sidebar" aria-label="Навигация">
         <div class="sb-brand">
           <img src="assets/logo-dark.png" alt="Tokki Play" class="sb-logo" />
-          <div class="sb-brand-sub"><span class="sb-dot" aria-hidden="true"></span><span>TorBox · Zero P2P</span></div>
+          <img src="assets/logo-mark.png" alt="Tokki Play" class="sb-logo-mark" title="Развернуть меню" />
+          <button id="sbCollapse" class="sb-collapse ghost" type="button" title="Свернуть меню" aria-label="Свернуть меню" aria-expanded="true"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-chev-left"/></svg></button>
         </div>
         <div class="sb-group">
           <div class="sb-label">Каталог</div>
@@ -725,8 +747,7 @@
 
       <main class="main-pane">
         <div id="debridwarn" class="warn hidden">
-          Не задан <b>TorBox API Token</b>. Вставьте его в <b>Settings ▸ Plugins ▸ Tokki Play</b>,
-          затем переоткройте окно. Все потоки и загрузки идут строго через TorBox (Zero Direct P2P).
+          Укажите <b>TorBox API Token</b> в настройках плагина.
         </div>
 
         <div id="searchView">
@@ -734,7 +755,7 @@
             <button id="menuToggle" class="ghost" type="button" title="Меню категорий" aria-label="Меню категорий"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
             <img src="assets/logo-dark.png" alt="Tokki Play" class="top-logo" />
             <img src="assets/logo-mark.png" alt="Tokki Play" class="top-mark" />
-            <input id="q" type="text" placeholder="Поиск фильмов, сериалов, аниме или IMDb ID (tt…)" autofocus />
+            <input id="q" type="text" placeholder="Поиск" autofocus />
             <button id="go">Найти</button>
             <button id="dlOpen" class="ghost" title="Загрузки" aria-label="Загрузки"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span class="n" id="dlCount"></span></button>
           </div>
@@ -839,24 +860,35 @@
       <div id="moviePeople" class="people"></div>
 
       <div id="movieStreamsSection" class="mv-sec">
-        <h2>Выбор озвучки и трекера (TorBox)</h2>
+        <h2>Озвучка и качество</h2>
         <div id="movieStreamsNotice" class="warn hidden"></div>
-        <div class="st-filters">
-          <div class="st-pillgroup" id="mvAudioPills">
-            <button class="fpill" data-audio="ru"><svg class="ico ico-xs" aria-hidden="true"><use href="#i-volume"/></svg> RU</button>
-            <button class="fpill" data-audio="en"><svg class="ico ico-xs" aria-hidden="true"><use href="#i-globe"/></svg> EN / Оригинал</button>
-            <button class="fpill active" data-audio="all">Все</button>
+        <div class="st-controls">
+          <div class="st-field">
+            <label for="mvLangSelect">Язык</label>
+            <select id="mvLangSelect" class="fsel">
+              <option value="all">Все</option>
+              <option value="ru">Русский</option>
+              <option value="en">Английский</option>
+              <option value="orig">Оригинал</option>
+            </select>
           </div>
-          <div class="st-pillgroup" id="mvQualPills">
-            <button class="fpill active" data-q="all">Все</button>
-            <button class="fpill" data-q="2160p">4K</button>
-            <button class="fpill" data-q="1080p">1080p</button>
-            <button class="fpill" data-q="720p">720p</button>
+          <div class="st-field">
+            <label for="mvQualSelect">Качество</label>
+            <select id="mvQualSelect" class="fsel">
+              <option value="all">Любое</option>
+            </select>
           </div>
-          <button class="fpill" id="mvCacheToggle"><svg class="ico ico-xs" aria-hidden="true"><use href="#i-zap"/></svg> Только кэш</button>
-          <button class="fpill" id="mvStreamsRefresh" title="Обновить список раздач" aria-label="Обновить список раздач"><svg class="ico ico-xs" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+          <div class="st-field hidden" id="mvStudioWrap">
+            <label for="mvStudioSelect">Студия / Озвучка</label>
+            <select id="mvStudioSelect" class="fsel">
+              <option value="all">Любая</option>
+            </select>
+          </div>
+          <div class="st-actions">
+            <label class="st-check"><input type="checkbox" id="mvCacheToggle" /><span>Только кэш</span></label>
+            <button type="button" class="ghost st-refresh" id="mvStreamsRefresh" title="Обновить" aria-label="Обновить"><svg class="ico ico-xs" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+          </div>
         </div>
-        <div class="st-filters" id="mvTrackerPills"></div>
         <div id="movieStreamsSummary" class="dlsum"></div>
         <div id="movieStreamsList" class="list"></div>
       </div>
@@ -890,26 +922,37 @@
     </div>
 
     <div id="streamsView" class="hidden">
-      <div class="back"><button class="ghost" id="streamsBack">‹ Back</button></div>
+      <div class="back"><button class="ghost" id="streamsBack">‹ Назад</button></div>
       <div class="mv-sec" style="margin-top:0;">
-        <h2 id="streamsTitle">Выбор потока (TorBox)</h2>
+        <h2 id="streamsTitle">Выбор потока</h2>
         <div id="streamsNotice" class="warn hidden"></div>
-        <div class="st-filters">
-          <div class="st-pillgroup">
-            <button class="fpill" id="stFilterRu"><svg class="ico ico-xs" aria-hidden="true"><use href="#i-volume"/></svg> RU</button>
-            <button class="fpill" id="stFilterEn"><svg class="ico ico-xs" aria-hidden="true"><use href="#i-globe"/></svg> EN / Оригинал</button>
-            <button class="fpill active" id="stFilterAll">Все</button>
+        <div class="st-controls">
+          <div class="st-field">
+            <label for="stLangSelect">Язык</label>
+            <select id="stLangSelect" class="fsel">
+              <option value="all">Все</option>
+              <option value="ru">Русский</option>
+              <option value="en">Английский</option>
+              <option value="orig">Оригинал</option>
+            </select>
           </div>
-          <div class="st-pillgroup" id="stQualPills">
-            <button class="fpill active" data-q="all">Все</button>
-            <button class="fpill" data-q="2160p">4K</button>
-            <button class="fpill" data-q="1080p">1080p</button>
-            <button class="fpill" data-q="720p">720p</button>
+          <div class="st-field">
+            <label for="stQualSelect">Качество</label>
+            <select id="stQualSelect" class="fsel">
+              <option value="all">Любое</option>
+            </select>
           </div>
-          <button class="fpill" id="stCacheToggle"><svg class="ico ico-xs" aria-hidden="true"><use href="#i-zap"/></svg> Только кэш</button>
-          <button class="fpill" id="stRefresh"><svg class="ico ico-xs" aria-hidden="true"><use href="#i-refresh"/></svg> Обновить</button>
+          <div class="st-field hidden" id="stStudioWrap">
+            <label for="stStudioSelect">Студия / Озвучка</label>
+            <select id="stStudioSelect" class="fsel">
+              <option value="all">Любая</option>
+            </select>
+          </div>
+          <div class="st-actions">
+            <label class="st-check"><input type="checkbox" id="stCacheToggle" /><span>Только кэш</span></label>
+            <button type="button" class="ghost st-refresh" id="stRefresh" title="Обновить" aria-label="Обновить"><svg class="ico ico-xs" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+          </div>
         </div>
-        <div class="st-filters" id="stTrackerPills"></div>
         <div id="streamsSummary" class="dlsum"></div>
         <div id="streamsList" class="list"></div>
       </div>
@@ -927,11 +970,6 @@
       <div id="dlSum" class="dlsum"></div>
       <div id="dlList" class="list"></div>
     </div>
-
-        <div class="dedication">
-          <b>Tokki Play</b> by <b>Night Rabbit Lab</b> · Based on ContentPlay by Arnav (Arnav12S)
-          <button id="coffee" class="ghost coffee" title="https://github.com/Arnav12S/iina-contentplay">Original: Arnav12S/iina-contentplay</button>
-        </div>
       </main>
     </div>
 
@@ -1034,6 +1072,17 @@
         var sb = $("sidebar"), bd = $("sbBackdrop");
         if (sb) sb.classList.toggle("open", !!on);
         if (bd) bd.classList.toggle("open", !!on);
+      }
+      function setSidebarCollapsed(on) {
+        document.body.classList.toggle("sb-collapsed", !!on);
+        var btn = $("sbCollapse");
+        if (btn) {
+          var lbl = on ? "Развернуть меню" : "Свернуть меню";
+          btn.title = lbl;
+          btn.setAttribute("aria-label", lbl);
+          btn.setAttribute("aria-expanded", on ? "false" : "true");
+        }
+        try { localStorage.setItem("tokki_sb_collapsed", on ? "1" : "0"); } catch (e) {}
       }
       function syncNavActive() {
         var activeKey = view === "downloads" ? "__downloads__" : activeTab;
@@ -1151,7 +1200,7 @@
         $("results").innerHTML = "";
         updateHome();
         if (!tmdbUsable()) {
-          $("results").innerHTML = '<div class="empty">Browsing by cast &amp; crew needs a TMDB key.<br>Clear the search box and add one under the filters (free at themoviedb.org).</div>';
+          $("results").innerHTML = '<div class="empty">Для поиска по актёрам нужен TMDB key в настройках.</div>';
           setStatus("");
           return;
         }
@@ -1555,8 +1604,7 @@
             vm.img = x.background || "";
             vm.desc = x.description || ""; vm.rows = titleRows(x, m.type === "movie");
             vm.chips = titleChips(info);
-            vm.note = CONFIG.omdbApiKey ? "" : "Add an OMDb key in Settings to show Rotten Tomatoes.";
-          } else if (!info.loading) vm.desc = "No details available.";
+          } else if (!info.loading) vm.desc = "Нет описания.";
           update();
         }
         info.listeners.push(sync);
@@ -2563,11 +2611,7 @@
 
       // ---- filters ----
       function updateLangHint() {
-        var h = $("langHint");
-        if (filters.lang.length && !tmdbOn()) {
-          h.textContent = "Фильтр по языкам требует TMDB API key (введите ключ ниже или в Settings ▸ Tokki Play).";
-          h.classList.remove("hidden");
-        } else h.classList.add("hidden");
+        $("langHint").classList.add("hidden");
       }
       function updateCatHeaderAndHint() {
         var searching = !!$("q").value.trim();
@@ -2587,15 +2631,7 @@
         } else {
           $("catMetaInfo").textContent = "";
         }
-        var ch = $("catHint");
-        if (!searching && !tmdbUsable() && catCfg && (catCfg.key === "anime" || catCfg.key === "kdrama")) {
-          ch.textContent = catCfg.key === "anime"
-            ? "Совет: без TMDB-ключа в «Аниме» попадает и западная анимация. Бесплатный TMDB-ключ включит точный фильтр по японскому аниме."
-            : "Совет: точная подборка корейских дорам работает с бесплатным TMDB-ключом (без него показаны популярные сериалы).";
-          ch.classList.remove("hidden");
-        } else {
-          ch.classList.add("hidden");
-        }
+        $("catHint").classList.add("hidden");
       }
       function syncFilterControls() {
         var searching = !!$("q").value.trim();
@@ -2682,7 +2718,7 @@
         box.innerHTML = "";
         var items = APP_STATE.continueWatching || [];
         if (!items.length) {
-          box.innerHTML = '<div class="empty">Нет незавершённых просмотров.<br>Начните смотреть фильм или сериал — прогресс и источник TorBox сохранятся здесь.</div>';
+          box.innerHTML = '<div class="empty">Нет незавершённых просмотров.</div>';
           return;
         }
         items.forEach(function (p) {
@@ -2825,23 +2861,13 @@
         }
         if (!searching) {
           if (activeTab === "continue") renderContinueView();
-          else if (activeTab === "favorites") renderListTab($("favoritesView"), APP_STATE.favorites, 'Список «Избранное» пуст.<br>Нажмите ' + ico("star", "ico-xs") + " на карточке фильма или сериала.", "favorites");
-          else if (activeTab === "watchLater") renderListTab($("watchLaterView"), APP_STATE.watchLater, 'Список «Смотреть позже» пуст.<br>Нажмите ' + ico("clock", "ico-xs") + " на карточке фильма или сериала.", "watchLater");
+          else if (activeTab === "favorites") renderListTab($("favoritesView"), APP_STATE.favorites, "Список «Избранное» пуст.", "favorites");
+          else if (activeTab === "watchLater") renderListTab($("watchLaterView"), APP_STATE.watchLater, "Список «Смотреть позже» пуст.", "watchLater");
         }
       }
 
-      // Called whenever config state arrives. First time: populate the filters
-      // (from your language pref), wire their change handlers, and fetch boards.
-      // Later states (e.g. after playing something) only refresh the boards when
-      // the home screen is actually in view, so Recently-played stays current
-      // without reloading catalogs behind your back.
-      // The inline TMDB-key field shows only when no key is set (so language
-      // filtering can be turned on from here — reliable because the plugin writes
-      // it directly, unlike IINA's settings page for a not-yet-registered key).
       function updateTmdbBox() {
-        var on = tmdbOn();
-        $("tmdbBox").classList.toggle("hidden", on);
-        if (!on) $("tmdbKey").value = CONFIG.tmdbApiKey || "";
+        $("tmdbBox").classList.add("hidden");
       }
       // Re-render Discover after the key changes: reload TMDB genres (or fall back
       // to Cinemeta's) and rebuild the boards.
@@ -3060,46 +3086,107 @@
         };
       }
 
+      function matchesStreamLang(c, lang) {
+        if (!lang || lang === "all") return true;
+        if (lang === "ru") return !!c.isRussianAudio;
+        var vk = releaseDisplay(c).voiceKind;
+        if (lang === "en") return vk === "en" || (!!c.isEnglishOrOriginal && vk !== "orig" && vk !== "ru_sub");
+        if (lang === "orig") return !c.isRussianAudio;
+        return true;
+      }
+
+      function streamQualKey(c) {
+        var q = String((c && c.quality) || "").toLowerCase();
+        var dQ = String(releaseDisplay(c).qualityLabel || "").toLowerCase();
+        if (q === "2160p" || dQ === "4k") return "2160p";
+        if (q === "1080p" || dQ === "1080p") return "1080p";
+        if (q === "720p" || dQ === "720p") return "720p";
+        if (q === "480p" || dQ === "480p") return "480p";
+        return "other";
+      }
+
+      function matchesStreamQuality(c, qual) {
+        if (!qual || qual === "all") return true;
+        return streamQualKey(c) === qual;
+      }
+
+      function streamStudioLabel(c) {
+        return (c && c.studioName && String(c.studioName).trim()) || releaseDisplay(c).voiceTitle || "";
+      }
+
       function applyStreamFilters(allStreams, fState) {
         return (allStreams || []).filter(function (c) {
-          if (fState.audio === "ru" && !c.isRussianAudio) return false;
-          if (fState.audio === "en" && !c.isEnglishOrOriginal) return false;
-          if (fState.quality && fState.quality !== "all") {
-            var q = (c.quality || "").toLowerCase();
-            var dQ = releaseDisplay(c).qualityLabel;
-            if (fState.quality === "2160p" && q !== "2160p" && dQ !== "4K") return false;
-            else if (fState.quality !== "2160p" && q !== fState.quality && dQ !== fState.quality) return false;
-          }
           if (fState.cachedOnly && !c.cachedOnTorBox) return false;
-          if (fState.tracker && fState.tracker !== "all") {
-            if (releaseDisplay(c).trackerClean !== fState.tracker) return false;
+          if (!matchesStreamLang(c, fState.lang)) return false;
+          if (!matchesStreamQuality(c, fState.quality)) return false;
+          if (fState.studio && fState.studio !== "all") {
+            if (streamStudioLabel(c) !== fState.studio) return false;
           }
           return true;
         });
       }
 
-      function renderTrackerPills(box, allStreams, activeTracker, onPick) {
-        if (!box) return;
-        box.innerHTML = "";
-        var counts = {};
-        var order = [];
-        (allStreams || []).forEach(function (c) {
-          var tr = releaseDisplay(c).trackerClean;
-          if (!tr) return;
-          if (!counts[tr]) { counts[tr] = 0; order.push(tr); }
-          counts[tr]++;
+      function syncStreamDropdowns(allStreams, fState, els) {
+        var base = (allStreams || []).filter(function (c) {
+          return !fState.cachedOnly || !!c.cachedOnTorBox;
         });
-        if (order.length <= 1) return;
-        function addPill(val, label) {
-          var b = document.createElement("button");
-          b.type = "button";
-          b.className = "fpill" + (activeTracker === val ? " active" : "");
-          b.textContent = label;
-          b.addEventListener("click", function () { onPick(val); });
-          box.appendChild(b);
-        }
-        addPill("all", "Все трекеры");
-        order.forEach(function (tr) { addPill(tr, tr + " (" + counts[tr] + ")"); });
+
+        // 1. Language dropdown with counts
+        var langDefs = [
+          { v: "all", l: "Все" },
+          { v: "ru", l: "Русский" },
+          { v: "en", l: "Английский" },
+          { v: "orig", l: "Оригинал" }
+        ];
+        els.lang.innerHTML = langDefs.map(function (o) {
+          var cnt = o.v === "all" ? base.length : base.filter(function (c) { return matchesStreamLang(c, o.v); }).length;
+          return '<option value="' + o.v + '">' + escapeHtml(o.l + (cnt ? " (" + cnt + ")" : "")) + "</option>";
+        }).join("");
+        if (!langDefs.some(function (o) { return o.v === fState.lang; })) fState.lang = "all";
+        els.lang.value = fState.lang;
+
+        // 2. Quality dropdown (cascading from language + cache)
+        var afterLang = base.filter(function (c) { return matchesStreamLang(c, fState.lang); });
+        var qualOrder = [
+          { v: "2160p", l: "4K" },
+          { v: "1080p", l: "1080p" },
+          { v: "720p", l: "720p" },
+          { v: "480p", l: "480p" },
+          { v: "other", l: "HD / Другое" }
+        ];
+        var qualOpts = ['<option value="all">Любое</option>'];
+        var availQuals = [];
+        qualOrder.forEach(function (qo) {
+          var cnt = afterLang.filter(function (c) { return streamQualKey(c) === qo.v; }).length;
+          if (cnt > 0) {
+            availQuals.push(qo.v);
+            qualOpts.push('<option value="' + qo.v + '">' + escapeHtml(qo.l + " (" + cnt + ")") + "</option>");
+          }
+        });
+        if (fState.quality !== "all" && availQuals.indexOf(fState.quality) < 0) fState.quality = "all";
+        els.qual.innerHTML = qualOpts.join("");
+        els.qual.value = fState.quality;
+
+        // 3. Studio / Voiceover dropdown (cascading from language + quality + cache)
+        var afterQual = afterLang.filter(function (c) { return matchesStreamQuality(c, fState.quality); });
+        var studioCounts = {};
+        var studioList = [];
+        afterQual.forEach(function (c) {
+          var st = streamStudioLabel(c);
+          if (!st) return;
+          if (!studioCounts[st]) { studioCounts[st] = 0; studioList.push(st); }
+          studioCounts[st]++;
+        });
+        if (fState.studio !== "all" && studioList.indexOf(fState.studio) < 0) fState.studio = "all";
+        var stOpts = ['<option value="all">Любая</option>'];
+        studioList.forEach(function (st) {
+          stOpts.push('<option value="' + escapeHtml(st) + '">' + escapeHtml(st + " (" + studioCounts[st] + ")") + "</option>");
+        });
+        els.studio.innerHTML = stOpts.join("");
+        els.studio.value = fState.studio;
+        if (els.studioWrap) els.studioWrap.classList.toggle("hidden", studioList.length < 2);
+
+        if (els.cache) els.cache.checked = !!fState.cachedOnly;
       }
 
       function renderReleaseCards(box, list, emptyHtml, onPick) {
@@ -3120,15 +3207,8 @@
             : d.voiceKind === "ru_sub" ? ico("subtitles", "ico-sm") + " "
             : d.voiceKind === "en" ? ico("globe", "ico-sm") + " " : "";
 
-          var techTags = [d.sourceType, d.codecLabel, d.audioChannels].filter(Boolean).map(function (t) {
-            return '<span class="st-tech">' + escapeHtml(t) + "</span>";
-          }).join("");
-
-          var metaHtml = '<span class="sbadge">' + escapeHtml(d.trackerClean) + "</span>";
-          if (d.sizeLabel) metaHtml += '<span class="sbadge">' + escapeHtml(d.sizeLabel) + "</span>";
-          if (c.seeders > 0) metaHtml += '<span class="sbadge">' + ico("users", "ico-xs") + " " + c.seeders + "</span>";
-          metaHtml += '<span class="sbadge ' + (c.cachedOnTorBox ? "tb-ok" : "tb-cloud") + '">' +
-            (c.cachedOnTorBox ? ico("zap", "ico-xs") + " TorBox Кэш" : ico("cloud", "ico-xs") + " В облако TorBox") + "</span>";
+          var subBits = [d.trackerClean, d.sizeLabel, d.sourceType, d.codecLabel, d.audioChannels].filter(Boolean);
+          if (c.seeders > 0) subBits.push(c.seeders + " сидов");
 
           card.innerHTML =
             '<div class="st-qcol">' +
@@ -3136,11 +3216,13 @@
               (d.hdrLabel ? '<span class="st-hdr">' + escapeHtml(d.hdrLabel) + "</span>" : "") +
             "</div>" +
             '<div class="st-main">' +
-              '<div class="st-head"><span class="st-voice ' + vCls + '">' + vIconHtml + escapeHtml(d.voiceTitle) + "</span>" + techTags + "</div>" +
-              '<div class="st-meta">' + metaHtml + "</div>" +
+              '<div class="st-head"><span class="st-voice ' + vCls + '">' + vIconHtml + escapeHtml(d.voiceTitle) + "</span>" +
+                (c.cachedOnTorBox ? '<span class="st-cache-tag">Кэш</span>' : "") +
+              "</div>" +
+              (subBits.length ? '<div class="st-subline">' + escapeHtml(subBits.join(" · ")) + "</div>" : "") +
               (d.cleanFileName ? '<div class="st-raw">' + escapeHtml(d.cleanFileName) + "</div>" : "") +
             "</div>" +
-            '<button class="st-play" type="button" title="Смотреть через TorBox" aria-label="Смотреть">' + ico("play", "ico-sm ico-fill") + "</button>";
+            '<button class="st-play" type="button" title="Смотреть" aria-label="Смотреть">' + ico("play", "ico-sm ico-fill") + "</button>";
 
           card.addEventListener("click", function () { onPick(c); });
           box.appendChild(card);
@@ -3230,34 +3312,26 @@
           noticeEl.classList.add("hidden");
         }
 
-        Array.prototype.forEach.call(document.querySelectorAll("#mvAudioPills .fpill"), function (b) {
-          b.classList.toggle("active", b.dataset.audio === f.audio);
-        });
-        Array.prototype.forEach.call(document.querySelectorAll("#mvQualPills .fpill"), function (b) {
-          b.classList.toggle("active", b.dataset.q === f.quality);
-        });
-        $("mvCacheToggle").classList.toggle("active", !!f.cachedOnly);
-
-        renderTrackerPills($("mvTrackerPills"), movieCtx.allStreams, f.tracker, function (tr) {
-          movieCtx.filters.tracker = tr;
-          renderMovieStreams();
+        syncStreamDropdowns(movieCtx.allStreams, f, {
+          lang: $("mvLangSelect"),
+          qual: $("mvQualSelect"),
+          studio: $("mvStudioSelect"),
+          studioWrap: $("mvStudioWrap"),
+          cache: $("mvCacheToggle"),
         });
 
         var box = $("movieStreamsList");
         if (movieCtx.loadingStreams) {
-          $("movieStreamsSummary").textContent = "Поиск раздач и проверка кэша TorBox…";
-          box.innerHTML = '<div class="empty">Ищем озвучки и проверяем кэш TorBox…</div>';
+          $("movieStreamsSummary").textContent = "Поиск раздач…";
+          box.innerHTML = '<div class="empty">Поиск раздач…</div>';
           return;
         }
 
         var list = applyStreamFilters(movieCtx.allStreams, f);
-        var enCnt = movieCtx.enCount != null ? movieCtx.enCount : (movieCtx.allStreams || []).filter(function (s) { return s.isEnglishOrOriginal; }).length;
-        var cacheCnt = movieCtx.cachedCount != null ? movieCtx.cachedCount : (movieCtx.allStreams || []).filter(function (s) { return s.cachedOnTorBox; }).length;
-        $("movieStreamsSummary").textContent = "Показано: " + list.length + " из " + (movieCtx.allStreams || []).length +
-          " · RU: " + (movieCtx.ruCount || 0) + " · EN/Orig: " + enCnt + " · TorBox Кэш: " + cacheCnt;
+        $("movieStreamsSummary").textContent = "Найдено: " + list.length;
 
         var emptyMsg = (movieCtx.allStreams || []).length
-          ? "По выбранным фильтрам ничего не найдено. Сбросьте фильтр качества, трекера или кэша."
+          ? "По выбранным фильтрам ничего не найдено."
           : "Раздачи не найдены.";
         renderReleaseCards(box, list, emptyMsg, function (c) {
           var m = movieCtx.item;
@@ -3269,7 +3343,7 @@
             resumePositionSec: resumeSec,
             onCloudPending: function (res) {
               if (!movieCtx) return;
-              movieCtx.notice = res.message + " (Нажмите «↻» через несколько секунд)";
+              movieCtx.notice = res.message;
               renderMovieStreams();
             }
           });
@@ -3281,7 +3355,7 @@
         var ctx = movieCtx;
         if (!CONFIG.torboxConfigured) {
           ctx.loadingStreams = false;
-          ctx.notice = "Укажите TorBox API Token в Settings ▸ Plugins ▸ Tokki Play для поиска и запуска потоков.";
+          ctx.notice = "Укажите TorBox API Token в настройках плагина.";
           renderMovieStreams();
           return;
         }
@@ -3310,11 +3384,8 @@
           ctx.ruCount = res.ruCount || 0;
           ctx.enCount = res.enCount || 0;
           ctx.cachedCount = res.cachedCount || 0;
-          if (res.fallbackUsed && ctx.filters.audio === "ru" && (ctx.ruCount === 0 || (res.ruCachedCount === 0 && ctx.cachedCount > 0))) {
-            ctx.filters.audio = "all";
-            ctx.notice = ctx.ruCount === 0
-              ? "Раздач с русской озвучкой не найдено — показаны доступные потоки."
-              : "Кэшированных русских раздач нет — показаны также кэшированные зарубежные потоки.";
+          if (res.fallbackUsed && ctx.filters.lang === "ru" && (ctx.ruCount === 0 || (res.ruCachedCount === 0 && ctx.cachedCount > 0))) {
+            ctx.filters.lang = "all";
           }
           if (res.errors && res.errors.length && !ctx.allStreams.length) {
             ctx.notice = res.errors.join("; ");
@@ -3339,10 +3410,10 @@
           ruCount: 0,
           notice: "",
           filters: {
-            audio: CONFIG.streamFilterMode !== "all" && (CONFIG.streamFilterMode === "ru_only_strict") ? "ru" : "all",
+            lang: CONFIG.streamFilterMode === "ru_only_strict" ? "ru" : "all",
             quality: "all",
+            studio: "all",
             cachedOnly: false,
-            tracker: "all",
           },
           details: {
             title: m.name || m.id,
@@ -3490,40 +3561,29 @@
           noticeEl.classList.add("hidden");
         }
 
-        $("stFilterRu").classList.toggle("active", f.audio === "ru");
-        $("stFilterEn").classList.toggle("active", f.audio === "en");
-        $("stFilterAll").classList.toggle("active", f.audio !== "ru" && f.audio !== "en");
-        Array.prototype.forEach.call(document.querySelectorAll("#stQualPills .fpill"), function (b) {
-          b.classList.toggle("active", b.dataset.q === f.quality);
-        });
-        $("stCacheToggle").classList.toggle("active", !!f.cachedOnly);
-
-        renderTrackerPills($("stTrackerPills"), pickerCtx.allStreams, f.tracker, function (tr) {
-          pickerCtx.filters.tracker = tr;
-          renderStreamsList();
+        syncStreamDropdowns(pickerCtx.allStreams, f, {
+          lang: $("stLangSelect"),
+          qual: $("stQualSelect"),
+          studio: $("stStudioSelect"),
+          studioWrap: $("stStudioWrap"),
+          cache: $("stCacheToggle"),
         });
 
         var box = $("streamsList");
         if (pickerCtx.loading) {
-          $("streamsSummary").textContent = "Поиск раздач и проверка кэша TorBox…";
-          box.innerHTML = '<div class="empty">Поиск раздач и проверка кэша TorBox…</div>';
+          $("streamsSummary").textContent = "Поиск раздач…";
+          box.innerHTML = '<div class="empty">Поиск раздач…</div>';
           return;
         }
 
         var sourceList = applyStreamFilters(pickerCtx.allStreams, f);
-        var enCnt = pickerCtx.enCount != null ? pickerCtx.enCount : (pickerCtx.allStreams || []).filter(function (s) { return s.isEnglishOrOriginal; }).length;
-        var cacheCnt = pickerCtx.cachedCount != null ? pickerCtx.cachedCount : (pickerCtx.allStreams || []).filter(function (s) { return s.cachedOnTorBox; }).length;
-        var sumBits = [];
-        sumBits.push("Показано: " + sourceList.length + " из " + (pickerCtx.allStreams || []).length);
-        sumBits.push("RU: " + (pickerCtx.ruCount || 0));
-        sumBits.push("EN/Orig: " + enCnt);
-        sumBits.push("TorBox Кэш: " + cacheCnt);
-        if (pickerCtx.resumePositionSec > 0) sumBits.push("Возобновление с " + fmtClock(pickerCtx.resumePositionSec));
+        var sumBits = ["Найдено: " + sourceList.length];
+        if (pickerCtx.resumePositionSec > 0) sumBits.push("с " + fmtClock(pickerCtx.resumePositionSec));
         $("streamsSummary").textContent = sumBits.join(" · ");
 
         var emptyMsg = (pickerCtx.allStreams || []).length
-          ? "По выбранным фильтрам ничего не найдено. Нажмите «Все озвучки» или сбросьте фильтр качества/трекера."
-          : "Подходящих раздач не найдено.";
+          ? "По выбранным фильтрам ничего не найдено."
+          : "Раздачи не найдены.";
         renderReleaseCards(box, sourceList, emptyMsg, function (c) {
           playEntriesViaTorBox(
             pickerCtx.playlistName,
@@ -3533,7 +3593,7 @@
               preferredCandidate: c,
               resumePositionSec: pickerCtx.resumePositionSec || 0,
               onCloudPending: function (res) {
-                pickerCtx.notice = res.message + " (Нажмите «Обновить» или кликните раздачу повторно через несколько секунд)";
+                pickerCtx.notice = res.message;
                 renderStreamsList();
               }
             }
@@ -3543,7 +3603,7 @@
 
       function openStreamsPicker(targetEntry, entries, recentItem, playlistName, resumePositionSec, initialNotice) {
         if (!CONFIG.torboxConfigured) {
-          setStatus("Укажите TorBox API Token в Settings ▸ Plugins ▸ Tokki Play.", "err");
+          setStatus("Укажите TorBox API Token в настройках плагина.", "err");
           return;
         }
         pickerCtx = {
@@ -3554,17 +3614,17 @@
           resumePositionSec: Number(resumePositionSec) || 0,
           returnView: view === "series" ? "series" : view === "movie" ? "movie" : "search",
           filters: {
-            audio: CONFIG.streamFilterMode !== "all" ? "ru" : "all",
+            lang: CONFIG.streamFilterMode !== "all" ? "ru" : "all",
             quality: "all",
+            studio: "all",
             cachedOnly: false,
-            tracker: "all",
           },
           allStreams: [],
           ruCount: 0,
           loading: true,
           notice: initialNotice || "",
         };
-        $("streamsTitle").textContent = "Потоки TorBox · " + (targetEntry.show || targetEntry.label || "") +
+        $("streamsTitle").textContent = (targetEntry.show || targetEntry.label || "Выбор потока") +
           (targetEntry.season != null ? " S" + targetEntry.season + "E" + pad2(targetEntry.episode) : "");
         show("streams");
         renderStreamsList();
@@ -3575,7 +3635,7 @@
         if (!pickerCtx) return;
         pickerCtx.loading = true;
         renderStreamsList();
-        setStatus("Поиск потоков и проверка TorBox…");
+        setStatus("Поиск потоков…");
         var e = pickerCtx.targetEntry;
         bridgeCall("searchStreams", {
           media: {
@@ -3600,18 +3660,13 @@
           pickerCtx.ruCount = res.ruCount || 0;
           pickerCtx.enCount = res.enCount || 0;
           pickerCtx.cachedCount = res.cachedCount || 0;
-          if (res.fallbackUsed && pickerCtx.filters.audio === "ru" && (pickerCtx.ruCount === 0 || (res.ruCachedCount === 0 && pickerCtx.cachedCount > 0))) {
-            pickerCtx.filters.audio = "all";
-            if (!pickerCtx.notice) {
-              pickerCtx.notice = pickerCtx.ruCount === 0
-                ? "Релизов с русской озвучкой не найдено — показаны доступные потоки по fallback."
-                : "Кэшированных русских раздач нет — показаны также кэшированные зарубежные потоки.";
-            }
+          if (res.fallbackUsed && pickerCtx.filters.lang === "ru" && (pickerCtx.ruCount === 0 || (res.ruCachedCount === 0 && pickerCtx.cachedCount > 0))) {
+            pickerCtx.filters.lang = "all";
           }
           if (res.errors && res.errors.length && !pickerCtx.allStreams.length) {
             pickerCtx.notice = res.errors.join("; ");
           }
-          setStatus(pickerCtx.allStreams.length ? "Выберите раздачу для воспроизведения через TorBox" : "Потоки не найдены");
+          setStatus(pickerCtx.allStreams.length ? "Выберите поток" : "Потоки не найдены");
           renderStreamsList();
         }).catch(function (err) {
           if (!pickerCtx) return;
@@ -3817,7 +3872,6 @@
         return (sec / 3600).toFixed(1) + " h left";
       }
       function dlPct(d) { return d.total ? Math.min(100, Math.floor(d.got / d.total * 100)) : 0; }
-      $("coffee").addEventListener("click", function () { whenBridge(function (b) { b.postMessage("coffee", {}); }); });
       function dlAct(id, action) { whenBridge(function (b) { b.postMessage("dlAction", { id: id, action: action }); }); }
       function onDownloads(list) {
         downloads = Array.isArray(list) ? list : [];
@@ -3898,7 +3952,7 @@
           dlShape = shape;
           box.innerHTML = "";
           if (!list.length) {
-            box.innerHTML = '<div class="empty">Nothing downloaded yet.<br>Use Download on a movie, an episode, or a whole season.</div>';
+            box.innerHTML = '<div class="empty">Нет загрузок.</div>';
             return;
           }
           list.forEach(function (d) { box.appendChild(dlRow(d)); });
@@ -3973,7 +4027,26 @@
         setSidebarOpen(!$("sidebar").classList.contains("open"));
       });
       $("sbBackdrop").addEventListener("click", function () { setSidebarOpen(false); });
+      if ($("sbCollapse")) {
+        $("sbCollapse").addEventListener("click", function () {
+          setSidebarCollapsed(!document.body.classList.contains("sb-collapsed"));
+        });
+      }
+      var sbMarkEl = document.querySelector(".sb-logo-mark");
+      if (sbMarkEl) sbMarkEl.addEventListener("click", function () { setSidebarCollapsed(false); });
+      try {
+        if (localStorage.getItem("tokki_sb_collapsed") === "1") setSidebarCollapsed(true);
+      } catch (e) {}
+      $("seasons").addEventListener("wheel", function (e) {
+        var el = $("seasons");
+        if (el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          e.preventDefault();
+          el.scrollLeft += e.deltaY;
+        }
+      }, { passive: false });
       Array.prototype.forEach.call(document.querySelectorAll("#sidebar .sb-item"), function (el) {
+        var txt = el.querySelector(".sb-txt");
+        if (txt && txt.textContent) el.title = txt.textContent;
         el.addEventListener("click", function () {
           if (el.dataset.action === "downloads") { setSidebarOpen(false); openDownloads(); }
           else if (el.dataset.cat) selectCategory(el.dataset.cat);
@@ -4070,23 +4143,27 @@
       $("movieWlBtn").addEventListener("click", function () {
         if (movieCtx && movieCtx.item) toggleWatchLater(movieCtx.item);
       });
-      Array.prototype.forEach.call(document.querySelectorAll("#mvAudioPills .fpill"), function (b) {
-        b.addEventListener("click", function () {
-          if (!movieCtx) return;
-          movieCtx.filters.audio = b.dataset.audio;
-          renderMovieStreams();
-        });
-      });
-      Array.prototype.forEach.call(document.querySelectorAll("#mvQualPills .fpill"), function (b) {
-        b.addEventListener("click", function () {
-          if (!movieCtx) return;
-          movieCtx.filters.quality = b.dataset.q;
-          renderMovieStreams();
-        });
-      });
-      $("mvCacheToggle").addEventListener("click", function () {
+      $("mvLangSelect").addEventListener("change", function () {
         if (!movieCtx) return;
-        movieCtx.filters.cachedOnly = !movieCtx.filters.cachedOnly;
+        movieCtx.filters.lang = $("mvLangSelect").value || "all";
+        movieCtx.filters.quality = "all";
+        movieCtx.filters.studio = "all";
+        renderMovieStreams();
+      });
+      $("mvQualSelect").addEventListener("change", function () {
+        if (!movieCtx) return;
+        movieCtx.filters.quality = $("mvQualSelect").value || "all";
+        movieCtx.filters.studio = "all";
+        renderMovieStreams();
+      });
+      $("mvStudioSelect").addEventListener("change", function () {
+        if (!movieCtx) return;
+        movieCtx.filters.studio = $("mvStudioSelect").value || "all";
+        renderMovieStreams();
+      });
+      $("mvCacheToggle").addEventListener("change", function () {
+        if (!movieCtx) return;
+        movieCtx.filters.cachedOnly = !!$("mvCacheToggle").checked;
         renderMovieStreams();
       });
       $("mvStreamsRefresh").addEventListener("click", function () {
@@ -4112,31 +4189,27 @@
         show(ret);
         setStatus("");
       });
-      $("stFilterRu").addEventListener("click", function () {
+      $("stLangSelect").addEventListener("change", function () {
         if (!pickerCtx) return;
-        pickerCtx.filters.audio = "ru";
+        pickerCtx.filters.lang = $("stLangSelect").value || "all";
+        pickerCtx.filters.quality = "all";
+        pickerCtx.filters.studio = "all";
         renderStreamsList();
       });
-      $("stFilterEn").addEventListener("click", function () {
+      $("stQualSelect").addEventListener("change", function () {
         if (!pickerCtx) return;
-        pickerCtx.filters.audio = "en";
+        pickerCtx.filters.quality = $("stQualSelect").value || "all";
+        pickerCtx.filters.studio = "all";
         renderStreamsList();
       });
-      $("stFilterAll").addEventListener("click", function () {
+      $("stStudioSelect").addEventListener("change", function () {
         if (!pickerCtx) return;
-        pickerCtx.filters.audio = "all";
+        pickerCtx.filters.studio = $("stStudioSelect").value || "all";
         renderStreamsList();
       });
-      Array.prototype.forEach.call(document.querySelectorAll("#stQualPills .fpill"), function (b) {
-        b.addEventListener("click", function () {
-          if (!pickerCtx) return;
-          pickerCtx.filters.quality = b.dataset.q;
-          renderStreamsList();
-        });
-      });
-      $("stCacheToggle").addEventListener("click", function () {
+      $("stCacheToggle").addEventListener("change", function () {
         if (!pickerCtx) return;
-        pickerCtx.filters.cachedOnly = !pickerCtx.filters.cachedOnly;
+        pickerCtx.filters.cachedOnly = !!$("stCacheToggle").checked;
         renderStreamsList();
       });
       $("stRefresh").addEventListener("click", function () {
