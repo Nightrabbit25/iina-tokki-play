@@ -1528,6 +1528,13 @@ global.onMessage("cp-progressUpdate", async (d) => {
   broadcastState();
 });
 
+global.onMessage("cp-patchProgressMeta", async (d) => {
+  await stateReady;
+  if (!d || !d.mediaId) return;
+  const updated = store.patchProgressMeta(d.mediaId, d);
+  if (updated) broadcastState();
+});
+
 global.onMessage("cp-audioPrefUpdate", async (d) => {
   await stateReady;
   if (!d || !d.mediaId) return;

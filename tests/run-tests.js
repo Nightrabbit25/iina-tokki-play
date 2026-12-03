@@ -682,6 +682,88 @@ async function run() {
     assert.strictEqual(cine.forYou[0].id, "tt101", "2-genre match should outrank 1-genre match");
   });
 
+  // 16. Storage: poster/year preservation during periodic updates & patchProgressMeta
+  await test("storage: preserves poster/year on empty updates, inherits from lists, and patchProgressMeta backfills", () => {
+    let disk = "";
+    const io = { readText: () => disk, writeText: (t) => { disk = t; } };
+    const st = storage.createStore(io);
+    st.load();
+
+    // Preserves previously saved poster & year when periodic progress update passes empty strings
+    st.saveProgress({
+      mediaId: "tt22084616",
+      type: "movie",
+      title: "Spider-Man: Brand New Day",
+      poster: "https://images.metahub.space/poster/small/tt22084616/img",
+      year: "2026",
+      positionSec: 100,
+      durationSec: 8700,
+      updatedAt: 1000,
+    });
+    const afterEmptyUpdate = st.saveProgress({
+      mediaId: "tt22084616",
+      type: "movie",
+      title: "Spider-Man: Brand New Day",
+      poster: "",
+      year: "",
+      positionSec: 1854,
+      durationSec: 8700,
+      updatedAt: 2000,
+    });
+    assert.strictEqual(afterEmptyUpdate.poster, "https://images.metahub.space/poster/small/tt22084616/img");
+    assert.strictEqual(afterEmptyUpdate.year, "2026");
+
+    // Inherits poster/year/genres from watchLater/favorites if progress save omits them
+    st.toggleWatchLater({
+      mediaId: "tt7631058",
+      type: "series",
+      title: "The Rings of Power",
+      poster: "https://image.tmdb.org/t/p/w342/bMXWXKM9ydUmMTNvDnYo9QtCBRt.jpg",
+      year: "2022",
+      genres: ["Sci-Fi & Fantasy"],
+    });
+    const inherited = st.saveProgress({
+      mediaId: "tt7631058",
+      type: "series",
+      title: "The Rings of Power",
+      poster: "",
+      year: "",
+      season: 1,
+      episode: 1,
+      positionSec: 300,
+      durationSec: 3600,
+      updatedAt: 3000,
+    });
+    assert.strictEqual(inherited.poster, "https://image.tmdb.org/t/p/w342/bMXWXKM9ydUmMTNvDnYo9QtCBRt.jpg");
+    assert.strictEqual(inherited.year, "2022");
+    assert.deepStrictEqual(inherited.genres, ["Sci-Fi & Fantasy"]);
+
+    // patchProgressMeta backfills missing metadata without altering positionSec or updatedAt
+    st.saveProgress({
+      mediaId: "tt12324366",
+      type: "series",
+      title: "Percy Jackson and the Olympians",
+      poster: "",
+      year: "",
+      season: 1,
+      episode: 1,
+      positionSec: 1090,
+      durationSec: 2241,
+      updatedAt: 4000,
+    });
+    const patched = st.patchProgressMeta("tt12324366", {
+      poster: "https://images.metahub.space/poster/small/tt12324366/img",
+      year: "2023",
+      genres: ["Adventure", "Fantasy"],
+    });
+    assert.strictEqual(patched.poster, "https://images.metahub.space/poster/small/tt12324366/img");
+    assert.strictEqual(patched.year, "2023");
+    assert.deepStrictEqual(patched.genres, ["Adventure", "Fantasy"]);
+    assert.strictEqual(patched.positionSec, 1090, "positionSec must remain unchanged");
+    assert.strictEqual(patched.updatedAt, 4000, "updatedAt must remain unchanged");
+    assert.strictEqual(st.patchProgressMeta("tt12324366", { poster: "https://other/x.jpg" }), null, "non-empty field not overwritten unless force=true");
+  });
+
   if (!process.exitCode) {
     console.log("\nAll " + passed + " test suites passed!");
   }

@@ -460,8 +460,8 @@ function toggleCurrentList(msgName, label) {
     tmdbId: (src && src.tmdbId) || null,
     type: (src && src.type) || (np && np.type) || "movie",
     title: (src && src.title) || (lastNowPlaying && lastNowPlaying.title) || id,
-    poster: (src && src.poster) || "",
-    year: (src && src.year) || "",
+    poster: (src && src.poster) || (lastNowPlaying && lastNowPlaying.poster) || "",
+    year: (src && src.year) || (lastNowPlaying && lastNowPlaying.year) || "",
     genres: (lastNowPlaying && lastNowPlaying.genres) || [],
   };
   try {
@@ -1383,8 +1383,8 @@ function buildProgressPayload(t, dur) {
     tmdbId: (src && src.tmdbId) || null,
     type: (src && src.type) || (np && np.type) || "movie",
     title: (src && src.title) || (lastNowPlaying && lastNowPlaying.title) || mediaId,
-    poster: (src && src.poster) || "",
-    year: (src && src.year) || "",
+    poster: (src && src.poster) || (lastNowPlaying && lastNowPlaying.poster) || "",
+    year: (src && src.year) || (lastNowPlaying && lastNowPlaying.year) || "",
     season: src && src.season != null ? src.season : (np ? np.season : null),
     episode: src && src.episode != null ? src.episode : (np ? np.episode : null),
     episodeTitle: (src && src.episodeTitle) || "",
@@ -1637,6 +1637,7 @@ function ensureSidebar() {
   sidebar.onMessage("toggleFavorite", (d) => { try { iina.global.postMessage("cp-toggleFavorite", d); } catch (e) {} });
   sidebar.onMessage("toggleWatchLater", (d) => { try { iina.global.postMessage("cp-toggleWatchLater", d); } catch (e) {} });
   sidebar.onMessage("removeProgress", (d) => { try { iina.global.postMessage("cp-removeProgress", d); } catch (e) {} });
+  sidebar.onMessage("patchProgressMeta", (d) => { try { iina.global.postMessage("cp-patchProgressMeta", d); } catch (e) {} });
   sidebar.onMessage("getRecommendations", (d) => { try { iina.global.postMessage("cp-getRecommendations", d); } catch (e) {} });
   sidebar.onMessage("dismissRec", (d) => { try { iina.global.postMessage("cp-dismissRec", d); } catch (e) {} });
 
